@@ -1,0 +1,10 @@
+# Claude Code local config — never commit these
+.claude/settings.local.json
+
+# Setup marker — personal to each machine
+.claude/.setup-complete
+
+# Demo hook runtime log — not source
+.claude/hooks/demo.log
+
+.env

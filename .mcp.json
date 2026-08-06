@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "odoo": {
+      "type": "http",
+      "url": "https://odoo-mcp-b2604f7d.ownkube.io/mcp",
+      "headers": {
+        "Authorization": "Bearer ${ODOO_MCP_TOKEN}"
+      }
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["@playwright/mcp@latest"]
+    },
+    "chrome-devtools-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["chrome-devtools-mcp@latest"]
+    }
+  }
+}
