@@ -2,7 +2,7 @@
   "mcpServers": {
     "odoo": {
       "type": "http",
-      "url": "https://odoo-mcp-b2604f7d.ownkube.io/mcp",
+      "url": "https://odoo-mcp.z89.ownkube.app/mcp",
       "headers": {
         "Authorization": "Bearer ${ODOO_MCP_TOKEN}"
       }
