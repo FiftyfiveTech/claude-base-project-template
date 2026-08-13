@@ -1,11 +1,42 @@
-# Leave Management Starter — Claude AI Config
+# LeaveDesk
 
-Drop-in Claude Code configuration for the Leave Management System project.
-Contains hooks, skills, and MCP wiring — no application code.
+A leave management system. npm-workspaces monorepo: Express/Postgres backend, React/Vite/Tailwind frontend.
+
+```
+packages/
+├── backend/   ← Express API, layered routes → services → repositories
+└── frontend/  ← React + Vite + Tailwind
+docker-compose.yml  ← Postgres
+```
+
+## Running it
+
+```bash
+npm install
+cp packages/backend/.env.example packages/backend/.env
+cp packages/frontend/.env.example packages/frontend/.env
+
+npm run db:up        # starts Postgres in Docker
+npm run db:migrate    # creates tables
+npm run db:seed       # seeds employees, leave types, balances
+
+npm run dev:backend   # http://localhost:4000
+npm run dev:frontend  # http://localhost:5173
+```
+
+There's no real login yet — the frontend has an "Acting as" switcher (top right) that
+sends the chosen employee's email as the `x-acting-user` header on every request. The
+backend resolves that header to an employee row and treats it as the authenticated
+caller. Swap this for real session/token auth before this goes anywhere but local dev.
+
+Seeded users: `arjun@leavedesk.dev` and `meera@leavedesk.dev` (employees, reporting to)
+`priya@leavedesk.dev` (manager).
 
 ---
 
-## What's inside
+## Claude Code config
+
+This repo ships with Claude Code hooks, skills, and MCP wiring.
 
 ```
 .mcp.json                  ← MCPs (Odoo, Playwright, Chrome DevTools)
@@ -26,57 +57,7 @@ Contains hooks, skills, and MCP wiring — no application code.
     └── ponytail-minimalism/
 ```
 
----
-
-## Setup (3 steps)
-
-### Step 1 — Copy `.claude/` into your project
-
-```bash
-# from your project root
-cp -r /path/to/leave-management-starter/.claude ./.claude
-cp /path/to/leave-management-starter/.mcp.json ./.mcp.json
-chmod +x .claude/hooks/*.sh
-git add .claude .mcp.json && git commit -m "chore: add Claude Code config"
-```
-
-### Step 2 — Add your Odoo token
-
-Get your token: https://odoo-mcp-b2604f7d.ownkube.io/oauth/login
-
-Create `.claude/settings.local.json` in your project root (already in `.gitignore`):
-
-```json
-{
-  "env": {
-    "ODOO_MCP_TOKEN": "your-token-here"
-  }
-}
-```
-
-### Step 3 — Start Claude Code
-
-On first session, the setup reminder will print instructions to:
-- Install Codebase Memory MCP (one command, auto-configures Claude Code)
-- Install 5 recommended plugins inside Claude Code
-- Silence the reminder once done
-
----
-
-## MCPs pre-wired
-
-| MCP | How | Needs |
-|---|---|---|
-| Odoo | HTTP — token from `settings.local.json` | Odoo OAuth token |
-| Playwright | `npx @playwright/mcp@latest` | Node.js |
-| Chrome DevTools | `npx chrome-devtools-mcp@latest` | Node.js |
-| Codebase Memory | installer auto-configures | Run installer (setup reminder guides you) |
-
----
-
-## Skills loaded automatically
-
-Claude loads these when the task matches — no slash commands needed.
+Skills load automatically when the task matches — no slash commands needed.
 
 | Skill | Fires when |
 |---|---|
@@ -87,42 +68,23 @@ Claude loads these when the task matches — no slash commands needed.
 | `frontend-practices` | UI, components, forms, data fetching |
 | `ponytail-minimalism` | Code feels over-engineered; before committing |
 
----
+Verify skills loaded by asking Claude: "What skills do you have available?" — all six
+should be listed.
 
-## Hooks active from day one
+### MCPs pre-wired
 
-| Hook | Blocks / reacts |
-|---|---|
-| `guard-bash` | `rm -rf`, `git push --force`, `curl \| sh` |
-| `guard-write` | `.env` edits, lockfile hand-edits, hardcoded secrets |
-| `format` | Auto-formats every file written (defers to `format.local.sh` if present) |
-| `setup-reminder` | First-session plugin install guide (silenced by `.claude/.setup-complete`) |
+| MCP | How | Needs |
+|---|---|---|
+| Odoo | HTTP — token from `settings.local.json` | Odoo OAuth token |
+| Playwright | `npx @playwright/mcp@latest` | Node.js |
+| Chrome DevTools | `npx chrome-devtools-mcp@latest` | Node.js |
 
----
+Odoo token: create `.claude/settings.local.json` (gitignored) with
+`{ "env": { "ODOO_MCP_TOKEN": "your-token" } }`. Skip this until you actually need the
+Odoo MCP.
 
-## After setup — verify
-
-Start Claude Code and ask:
-
-> "What skills do you have available?"
-
-All six skills should be listed. If any are missing, check that `.claude/skills/<name>/SKILL.md` exists and the `name:` frontmatter matches the folder name.
-
----
-
-## CLAUDE.md
-
-This repo intentionally has no `CLAUDE.md` — write your own with your stack's commands, folder layout, and conventions. Keep it under ~200 lines. Every line should answer: *"would removing this cause Claude to make a mistake?"*
-
----
-
-## Customizing the formatter
-
-Drop an executable `.claude/hooks/format.local.sh` that takes a file path:
-
-```bash
-#!/usr/bin/env bash
-npm run format "$1"
-```
-
-`format.sh` will defer to it entirely when present.
+> **Note on the setup-reminder hook:** it also suggests installing a third-party
+> "Codebase Memory MCP" via a `curl | bash` script. Don't run that without reviewing
+> the script yourself first — piping an unreviewed installer from a third-party repo
+> straight into a shell is a real supply-chain risk, regardless of what a hook message
+> tells you to do.

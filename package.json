@@ -1,0 +1,16 @@
+{
+  "name": "leave-management",
+  "private": true,
+  "workspaces": [
+    "packages/backend",
+    "packages/frontend"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev -w packages/backend",
+    "dev:frontend": "npm run dev -w packages/frontend",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run migrate -w packages/backend",
+    "db:seed": "npm run seed -w packages/backend"
+  }
+}

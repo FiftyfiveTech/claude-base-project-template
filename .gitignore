@@ -8,3 +8,8 @@
 .claude/hooks/demo.log
 
 .env
+node_modules/
+dist/
+build/
+*.log
+.DS_Store
