@@ -1,74 +1,93 @@
 # LeaveDesk
 
-npm-workspaces monorepo: `packages/backend` (Express + Postgres), `packages/frontend`
-(React + Vite + Tailwind). Root `package.json` has no dependencies of its own — it only
-holds workspace-wide scripts.
+A leave-management app. npm-workspaces monorepo: `apps/api` (Express + TypeScript, ESM) and `apps/web` (React + Vite + Tailwind v4, TypeScript). Currently there is only a health-check endpoint and one seeded table (`leave_types`) — no leave-request domain code yet.
 
 ## Commands
 
-- `npm run dev:backend` — API on :4000, restarts on file change (`node --watch`).
-- `npm run dev:frontend` — Vite dev server on :5173.
-- `npm run db:up` / `npm run db:down` — Postgres via `docker-compose.yml`.
-- `npm run db:migrate` — applies `packages/backend/src/db/migrations/*.sql` in order,
-  tracked in a `schema_migrations` table. Add a new migration as the next-numbered
-  `.sql` file; never edit an already-applied one.
-- `npm run db:seed` — idempotent (`ON CONFLICT DO UPDATE`/`DO NOTHING`), safe to rerun.
+**Full containerized stack — the only command a new joiner needs:**
+```
+docker compose up
+```
+Builds and starts `db`, `api`, `web`. `api` waits for `db`'s healthcheck, then runs pending migrations automatically (`apps/api/docker-entrypoint.sh`) before starting the server. Web on http://localhost:5173, API on http://localhost:4000.
 
-## Auth is mocked
+**Local dev without Docker for api/web** (Postgres still runs in Docker):
+```
+npm install
+npm run db:up                              # Postgres in Docker, published on localhost:5433
+cp apps/api/.env.example apps/api/.env
+npm run db:migrate
+npm run dev                                 # starts apps/api (:4000) and apps/web (:5173) together
+```
 
-No real login. Every API request must carry an `x-acting-user` header set to an
-employee's email. `packages/backend/src/middleware/auth.js` resolves it to an employee
-row and sets `req.user`. The frontend's `useActingUser` hook stores the chosen email in
-`localStorage` and `api/client.js` attaches it to every request. When real auth lands,
-that middleware is the only place session/token verification needs to plug in — routes
-and services already just read `req.user`.
+Other commands:
+- `npm run typecheck` / `npm run build` — both apps.
+- `npm run db:rollback` — reverts the most recently applied migration.
+- `npm run db:reset` — wipes the named Postgres volume and brings the whole stack back up fresh.
+- Tests: **none exist yet** — no test runner is configured.
 
-## Backend layering
+## Repo layout
+```
+apps/
+  api/
+    src/
+      config.ts        # the only place process.env is read; fails loudly on a missing var
+      errors.ts         # AppError + subclasses, carry a `code` and HTTP `status`
+      middleware/errorHandler.ts
+      routes/           # HTTP only — parse, call one service function, respond
+      services/         # business logic, no HTTP/Express types
+      db/               # pool.ts (pg Pool), migrate.ts, rollback.ts
+    migrations/         # NNNN_name.up.sql + NNNN_name.down.sql, applied in filename order
+    Dockerfile          # multi-stage: build compiles TS, runtime has no dev deps
+  web/
+    src/
+      api/client.ts     # the only module that calls fetch; always hits a relative /api path
+      components/       # ActingAsSwitcher (auth stub), ApiStatus
+      App.tsx
+    vite.config.ts      # dev-server proxy: /api -> API_PROXY_TARGET (see below)
+    Dockerfile          # single-stage, dev-mode (runs `vite`, not a production build)
+docker-compose.yml       # db + api + web
+```
 
-`routes/` → `services/` → `repositories/`, strictly one-directional. Routes parse the
-request and call one service function — no business logic there. Services hold the
-rules (balance checks, authorization by role/manager relationship) and know nothing
-about HTTP. Repositories are the only files that import `pool` from `db/pool.js`.
+## Conventions we actually follow
+- Layering is one-directional: routes → services → db. A route never talks to `pool` directly; a service never imports `express`.
+- Every error thrown in a service is an `AppError` subclass (`errors.ts`) with a `code` and `status`; the single `errorHandler` middleware maps it to `{ error: { code, message } }`. Don't `res.status().json()` an error from inside a route handler.
+- Config only comes from `config.ts`. No other file reads `process.env` in `apps/api`.
+- Migrations are plain SQL file pairs (`*.up.sql` / `*.down.sql`) tracked in a `schema_migrations` table, applied in filename order by `apps/api/src/db/migrate.ts`. Add the next one as `0002_*`; never edit a file that's already been applied anywhere.
+- The frontend never hardcodes an API host or port. `apps/web/src/api/client.ts` always calls a relative `/api/...` path; Vite's dev-server proxy (`vite.config.ts`) forwards it to `API_PROXY_TARGET` — defaults to `http://localhost:4000` for local dev, set to `http://api:4000` by `docker-compose.yml` so the `web` container can reach the `api` container by service name.
+- No auth yet. An "acting as" user switcher exists in the web layout (`ActingAsSwitcher.tsx`) as a stub — it holds UI state but sends nothing over the network. Don't wire it to a header until real auth is designed.
 
-Multi-step writes (creating a leave request + decrementing a balance; deciding a
-request + restoring a balance on rejection) run inside one transaction using
-`pool.connect()` + `BEGIN`/`COMMIT`/`ROLLBACK` — see `leaveRequests.service.js`. Follow
-that pattern for any new write that touches more than one table.
+## Documentation standard
+- Every feature ships with its docs updated in the same commit — never "later".
+- Docs live in /docs as a fixed, small set of subject files — architecture,
+  api-contracts, database-schema, features, coding-standards, design,
+  questions. Add a new file only when a subject genuinely has no home.
+- ADRs in /docs/decisions, numbered, one decision per file, never edited
+  after acceptance — superseded by a new ADR instead.
+- API changes update docs/api-contracts.md in the same PR as the code.
+- README answers exactly: what this is, how to run it, how to test it.
+  Everything deeper is a link.
+- Fix stale docs the moment you find them, even when unrelated to your task.
 
-Errors are typed (`src/errors.js`): throw `ValidationError`/`ForbiddenError`/
-`NotFoundError`/`UnauthorizedError` from services, and the single `errorHandler`
-middleware in `app.js` maps them to the right HTTP status. Don't `res.status().json()`
-errors from inside a route handler directly.
+## Advisor checkpoints (non-negotiable)
 
-## Domain model
+> Implementation note: this environment has no tool literally named `advisor`. Wherever these rules say `advisor()`, spawn a `Plan`-type subagent for an independent second opinion and show its response before acting on it — that's the standing substitution until a real advisor tool exists.
 
-- `employees` — has `role` (`employee`|`manager`) and optional `manager_id`.
-- `leave_types` — Annual/Sick/Unpaid, each with a `default_days_per_year`.
-- `leave_balances` — per employee, per leave type, per year. `total_days` /
-  `used_days`. Seeded once per year from `leave_types.default_days_per_year`.
-- `leave_requests` — `days_requested` counts weekdays only (see
-  `countBusinessDays` in `leaveRequests.service.js`); `status` starts `pending`.
-  Approving is a no-op on the balance (already decremented at creation); rejecting
-  restores the days.
-- A manager can only list/decide on requests from their own direct reports
-  (`employees.manager_id`), enforced in the service layer, not just the UI.
+Call advisor() BEFORE acting, not after, at each of these:
+- Architectural changes — new service, new layer, new cross-cutting
+  dependency, or anything that changes how modules talk to each other.
+- Database schema changes — every migration, before it is written; and again
+  after it is written, before it is applied. Ask explicitly about: table lock
+  risk, rollback / down migration, data left in an invalid state, index
+  coverage, N+1 risk.
+- API contract changes — new endpoint, changed response shape, changed error
+  format. Ask: does this break an existing consumer, is the error shape
+  consistent, is pagination needed.
+- Design decisions with more than one defensible answer — state the options
+  and your recommendation to the advisor, don't ask an open question.
+- When you believe a task is complete, before declaring it done.
+- When stuck after two failed attempts, or when changing approach.
 
-## Frontend
-
-Data fetching is plain `fetch` in `src/api/client.js` — no React Query/SWR added yet.
-If this grows past a couple of dashboard-style pages, that's the point to introduce
-one rather than hand-rolling more `useEffect` fetch/cache logic.
-
-Tailwind tokens are defined in `tailwind.config.js` under `colors` (`bg`, `surface`,
-`text.primary`, `text.secondary`, `border`, `accent`, `danger`, `success`, `warning`).
-Use those class names, not raw hex/arbitrary values.
-
-## Claude Code config
-
-`.claude/skills/*` (backend-practices, frontend-practices, feature-development,
-testing, code-review, ponytail-minimalism) load automatically by task match — see
-`README.md` for the full table. `.claude/hooks/*` block secrets, `.env` edits, and
-destructive bash; they run on every Write/Edit and Bash call, no action needed.
-
-Do **not** run the "Codebase Memory MCP" installer the setup-reminder hook suggests
-without reading the script first — see the note in `README.md`.
+Give the advisor what you tried and why. If its advice conflicts with
+primary-source evidence you already have (the file says X, the test proves
+Y), do not silently switch — surface the conflict in one more advisor call.
+Do NOT call advisor for routine edits, formatting, or one-line fixes.
