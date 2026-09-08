@@ -28,10 +28,11 @@ in the relevant doc once a decision is made, with this list updated to remove th
 - **Endpoint design** — no route paths, request/response payload shapes, or status codes exist
   yet for: submitting a request, listing/approving/rejecting the pending queue, or reading
   history. `docs/api-contracts.md` documents only the one endpoint that exists (`GET /health`).
-- **How is the acting user identified on a request?** There is no auth. A comment in
-  `ActingAsSwitcher.tsx` mentions "the `x-acting-user` header it will drive" as a future
-  direction, but this is a code comment, not a decision recorded in any doc — is a custom header
-  the intended mechanism, and if so what value does it carry (a user ID? a name?)?
+- **How is the acting user identified on a request?** There is no auth. `docs/design.md` now
+  fixes the login *screen* as cosmetic (email decides which seeded user you become; password is
+  never checked), but not the wire mechanism — is the resulting identity carried as a custom
+  header (e.g. `x-acting-user`, as floated in a code comment in `ActingAsSwitcher.tsx`), a query
+  param, or a client-side-only session with the user id sent in every request body? Still open.
 - **Pagination** — is the manager's pending queue / history view expected to page, or is "3
   employees" small enough that a full list is always returned?
 - **Test framework** — the new Constraints section in `CLAUDE.md` requires test-driven
@@ -45,10 +46,12 @@ in the relevant doc once a decision is made, with this list updated to remove th
   filterable by status," which is ambiguous about scope. SRS AC-9 attaches "filterable to a
   single status" only to the manager's view — but this isn't stated definitively as
   employee-excluded, just not mentioned for the employee side.
-- **Submission form design** — no field-level UX has been decided (date picker component, how a
-  refusal message from AC-3/AC-4 is displayed inline vs. as a toast/banner, etc.).
-- **Pending queue and approve/reject UI** — no interaction design exists for how a manager
-  reviews a request, enters an optional comment, and confirms approve/reject.
+- **Submission form design** — resolved by `docs/design.md` (Apply-for-Leave modal: native
+  `<input type="date">`, an inline error line under the date fields for AC-3/AC-4 refusals — not
+  a toast). Still open: the exact refusal *message text* AC-3/AC-4 require ("names the shortfall")
+  isn't specified anywhere; the design shows only a generic placeholder.
+- **Pending queue and approve/reject UI** — resolved by `docs/design.md` (Approvals screen +
+  Confirm modal; reject requires a typed reason, approve does not).
 - **Test framework** — same gap as Backend: `apps/web` has no test runner configured, and TDD is
   now a required workflow.
 
@@ -65,17 +68,25 @@ in the relevant doc once a decision is made, with this list updated to remove th
   correctly leaves the balance "unchanged" (AC-7).
 - **Part-days** — named as a Should item; no column/representation has been considered for a
   half-day even as a future-proofing question (e.g., would day count need to become a decimal?).
+  The imported design (`docs/design.md`) already shows a Full day/Half day toggle in the
+  Apply-for-Leave modal, so the UI exists ahead of the Should-gated backend rule — until the
+  day-count arithmetic is decided, the Must-slice API should either reject Half day submissions
+  outright or treat them as 1 day like Full day; which of those hasn't been decided either.
 - **Timezone** — no timezone is specified for `start_date`/`end_date` storage or comparison,
   which matters for the inclusive calendar-day-count rule in `docs/srs.md` Section 4.
+- **"No quota" representation for Unpaid** — `docs/srs.md` Section 3 now lists Unpaid as a fourth
+  leave type with no quota (resolved when reconciling the imported design), but the existing
+  `leave_types.default_days_per_year` column is `NOT NULL CHECK (>= 0)`, which has no way to mean
+  "unlimited." Options: a nullable column (`NULL` = no quota), a sentinel value, or a separate
+  `has_quota BOOLEAN` column. Not decided — this is a new migration (`0002_*`), never an edit to
+  the already-applied `0001_leave_types`.
 
 ## Design
 
-- **No design system beyond ad hoc Tailwind utilities exists.** Is that an intentional minimalist
-  choice for this project, or a placeholder expected to be replaced with a token/spacing/type
-  scale before the Must slice ships?
-- **How does the UI distinguish "acting as an employee" from "acting as the manager"** once a
-  manager exists in the switcher — a different layout/route, or the same page with conditional
-  sections?
-- **No wireframe or mockup exists** for the submission form, pending queue, or history list — see
-  the corresponding Frontend/Product questions above; the visual design for all three Must-slice
-  screens is undecided.
+Resolved by importing `docs/design/Leave Management System.dc.html` — see `docs/design.md`:
+a design system now exists (tokens, screens for login/dashboard/approvals/profile), the
+employee/HR-admin(manager) distinction is a full screen+nav swap (not conditional sections on one
+page), and wireframes now exist for the submission form (Apply-for-Leave modal), pending queue
+(Approvals screen), and history list (Dashboard table, Profile leave history). Two conflicts the
+import introduced against the fixed PRD/SRS were raised with the project owner and resolved in
+`docs/design.md` (cosmetic-only login screen; Casual/Sick/Earned/Unpaid superset of leave types).

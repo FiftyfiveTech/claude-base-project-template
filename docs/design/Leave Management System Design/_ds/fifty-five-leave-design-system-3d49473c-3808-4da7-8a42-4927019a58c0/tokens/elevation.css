@@ -1,0 +1,13 @@
+/* Fifty-five Leave — elevation.
+   The system is flat. Cards and rows sit directly on the canvas and are
+   separated by hairlines or a cream fill, never by shadow. The only elevation
+   in the product is a modal above a dark scrim. */
+:root {
+  --elevation-flat: none;
+  --elevation-modal: 0 24px 64px rgba(38, 38, 34, 0.28);
+  --elevation-toast: 0 12px 32px rgba(38, 38, 34, 0.20);
+}
+:root[data-theme="dark"] {
+  --elevation-modal: 0 24px 64px rgba(0, 0, 0, 0.6);
+  --elevation-toast: 0 12px 32px rgba(0, 0, 0, 0.5);
+}

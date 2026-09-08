@@ -1,0 +1,7 @@
+/* Fifty-five Leave — radius. No sharp corners exist in this system. */
+:root {
+  --radius-sm: 8px;
+  --radius-md: 16px;   /* buttons, inputs, request cards, balance cards */
+  --radius-lg: 32px;   /* large summary tiles, modals */
+  --radius-full: 9999px; /* status pills, chips, avatars, search bar */
+}

@@ -1,0 +1,143 @@
+/* Fifty-five Leave — colour.
+   Base ramp first, semantic aliases second. Consumers read the semantic names.
+   Colour is reserved for status pills and the single primary action; every other
+   distinction in the UI is built from font weight, never from tinting. */
+
+:root {
+  /* --- base ramp: neutrals (warm, cream-leaning) --- */
+  --c-ink: #000000;
+  --c-body: #33332e;
+  --c-charcoal: #262622;
+  --c-mute: #62625b;
+  --c-ash: #91918c;
+  --c-stone: #c8c8c1;
+  --c-hairline: #dadad3;
+  --c-hairline-soft: #e5e5e0;
+  --c-canvas: #ffffff;
+  --c-surface-soft: #fbfbf9;
+  --c-surface-card: #f6f6f3;
+  --c-surface-dark: #262622;
+
+  /* --- base ramp: brand --- */
+  --c-primary: #540804;
+  --c-primary-pressed: #81171b;
+  --c-primary-soft: #f4e7e5;
+  --c-on-primary: #ffffff;
+
+  /* --- base ramp: status --- */
+  --c-pending-ink: #7a5806;
+  --c-pending-tile: #fbf0d3;
+  --c-approved-ink: #103c25;
+  --c-approved-tile: #c7f0da;
+  --c-declined-ink: #9e0a0a;
+  --c-declined-tile: #fadedd;
+  --c-info-ink: #24408f;
+  --c-info-tile: #dfe4fa;
+
+  /* --- base ramp: calendar bars (leave types) --- */
+  --c-leave-annual: #4a6fa5;
+  --c-leave-sick: #8a5aa8;
+  --c-leave-parental: #2f7d5f;
+  --c-leave-unpaid: #8a7a4a;
+  --c-leave-holiday: #b0b0a8;
+
+  --c-focus-outer: #435ee5;
+
+  /* --- semantic: surfaces --- */
+  --canvas: var(--c-canvas);
+  --surface-soft: var(--c-surface-soft);
+  --surface-card: var(--c-surface-card);
+  --surface-inverse: var(--c-surface-dark);
+  --surface-scrim: rgba(38, 38, 34, 0.55);
+
+  /* --- semantic: text --- */
+  --text-strong: var(--c-ink);
+  --text-body: var(--c-body);
+  --text-mute: var(--c-mute);
+  --text-faint: var(--c-ash);
+  --text-inverse: var(--c-canvas);
+  --text-on-primary: var(--c-on-primary);
+
+  /* --- semantic: lines --- */
+  --hairline: var(--c-hairline);
+  --hairline-soft: var(--c-hairline-soft);
+  --border-input: var(--c-ash);
+  --border-strong: var(--c-ink);
+
+  /* --- semantic: action --- */
+  --action-primary: var(--c-primary);
+  --action-primary-pressed: var(--c-primary-pressed);
+  --action-primary-soft: var(--c-primary-soft);
+  --action-secondary: var(--c-hairline-soft);
+  --action-secondary-pressed: var(--c-stone);
+  --action-disabled-bg: var(--c-surface-card);
+  --action-disabled-fg: var(--c-ash);
+
+  /* --- semantic: status --- */
+  --status-pending-fg: var(--c-pending-ink);
+  --status-pending-bg: var(--c-pending-tile);
+  --status-approved-fg: var(--c-approved-ink);
+  --status-approved-bg: var(--c-approved-tile);
+  --status-declined-fg: var(--c-declined-ink);
+  --status-declined-bg: var(--c-declined-tile);
+  --status-info-fg: var(--c-info-ink);
+  --status-info-bg: var(--c-info-tile);
+
+  /* --- semantic: focus --- */
+  --focus-inner: var(--c-ink);
+  --focus-outer: var(--c-focus-outer);
+
+  /* --- semantic: skeleton --- */
+  --skeleton-base: var(--c-hairline-soft);
+  --skeleton-sheen: var(--c-surface-soft);
+
+  color-scheme: light;
+}
+
+/* Dark is hand-tuned, not inverted: the canvas stays warm-charcoal rather than
+   blue-black, the oxblood primary is lifted until white passes AA on it, and
+   every status pill keeps a dark tile with a light ink rather than swapping. */
+:root[data-theme="dark"] {
+  --c-canvas: #1a1a17;
+  --c-surface-soft: #222220;
+  --c-surface-card: #2b2b27;
+  --c-surface-dark: #0f0f0d;
+  --c-ink: #ffffff;
+  --c-body: #e8e8e2;
+  --c-charcoal: #f6f6f3;
+  --c-mute: #a5a59d;
+  --c-ash: #7d7d76;
+  --c-stone: #4a4a45;
+  --c-hairline: #3a3a35;
+  --c-hairline-soft: #33332f;
+
+  --c-primary: #b8443b;
+  --c-primary-pressed: #d4635a;
+  --c-primary-soft: #3a201d;
+  --c-on-primary: #ffffff;
+
+  --c-pending-ink: #e8b93f;
+  --c-pending-tile: #3b3113;
+  --c-approved-ink: #86e0ad;
+  --c-approved-tile: #143221;
+  --c-declined-ink: #f28d86;
+  --c-declined-tile: #3b1715;
+  --c-info-ink: #a8b6f5;
+  --c-info-tile: #1e2547;
+
+  --c-leave-annual: #7d9fd1;
+  --c-leave-sick: #b189cc;
+  --c-leave-parental: #62b394;
+  --c-leave-unpaid: #b8a570;
+  --c-leave-holiday: #5c5c56;
+
+  --c-focus-outer: #7b8ef0;
+
+  --surface-scrim: rgba(0, 0, 0, 0.68);
+  --border-strong: var(--c-canvas);
+  --focus-inner: var(--c-canvas);
+  --skeleton-base: #33332f;
+  --skeleton-sheen: #3d3d38;
+
+  color-scheme: dark;
+}

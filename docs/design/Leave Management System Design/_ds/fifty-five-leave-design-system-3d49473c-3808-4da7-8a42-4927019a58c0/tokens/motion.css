@@ -1,0 +1,13 @@
+/* Fifty-five Leave — motion. Short, flat, no bounce. */
+:root {
+  --motion-press: 160ms; /* @kind other */
+  --motion-sheet: 320ms; /* @kind other */
+  --motion-ease: cubic-bezier(0.2, 0, 0.2, 1); /* @kind other */
+  --motion-ease-out: cubic-bezier(0, 0, 0.2, 1); /* @kind other */
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-press: 1ms; /* @kind other */
+    --motion-sheet: 1ms; /* @kind other */
+  }
+}

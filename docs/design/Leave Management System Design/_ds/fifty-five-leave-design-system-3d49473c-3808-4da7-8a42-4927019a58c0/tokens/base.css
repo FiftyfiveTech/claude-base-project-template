@@ -1,0 +1,23 @@
+/* Fifty-five Leave — minimal base. Consumers may override freely. */
+:root { --focus-ring: 0 0 0 2px var(--focus-inner), 0 0 0 6px color-mix(in srgb, var(--focus-outer) 45%, transparent); }
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  -webkit-font-smoothing: antialiased;
+  text-wrap: pretty;
+}
+
+a { color: var(--action-primary); text-decoration: underline; text-underline-offset: 2px; }
+a:hover { color: var(--action-primary-pressed); }
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+*, *::before, *::after { box-sizing: border-box; }

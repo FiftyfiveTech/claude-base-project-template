@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+--background:#FAFAFA;--surface:#FFFFFF;--surface-2:#F3F4F6;--line:#E5E7EB;--line-2:#F0F1F3;
+--disabled:#D1D5DB;--muted:#6B7280;--body:#374151;--ink:#111827;--accent-fill:#2563EB;--on-accent:#FFFFFF;
+--error-text:#B91C1C;--error-fill:#FEE2E2;--success:#15803D;--warning:#B45309;--info:#1D4ED8;
+--radius:8px;--radius-full:999px;--shadow-overlay:0 4px 16px rgba(17,24,39,0.12);
+--duration-press:100ms;--duration-modal:150ms;--duration-toast:200ms;--easing-standard:ease-out;
+}
+html,body{margin:0;padding:0;background:var(--background);-webkit-font-smoothing:antialiased;}
+*{box-sizing:border-box;}
+a{color:var(--accent-fill);text-decoration:none;}
+a:hover{color:var(--info);text-decoration:underline;}
+button{font-family:inherit;}
+input,select,textarea{font-family:inherit;}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes modalIn{from{opacity:0;transform:scale(0.98)}to{opacity:1;transform:none}}
+@keyframes overlayIn{from{opacity:0}to{opacity:1}}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:0.01ms !important;transition-duration:0.01ms !important}}
+</style>
+</helmet>
+
+<div style="min-height:100vh;background:var(--background);font-family:Inter,system-ui,sans-serif;color:var(--body);font-size:14px;line-height:20px;">
+
+<a href="#main" style="position:absolute;left:-9999px;top:8px;z-index:600;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;font-weight:500;" style-focus="left:16px;">Skip to content</a>
+
+<!-- LOGIN -->
+<sc-if value="{{ isLogin }}" hint-placeholder-val="{{ true }}">
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;animation:fadeIn 200ms ease-out;">
+  <div style="width:100%;max-width:400px;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:32px;">
+      <div style="width:36px;height:36px;border-radius:var(--radius);background:var(--accent-fill);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;letter-spacing:0.02em;">LMS</div>
+      <span style="font-size:14px;color:var(--muted);">55 Technologies</span>
+    </div>
+    <h1 style="margin:0 0 24px;font-size:32px;line-height:40px;font-weight:600;color:var(--ink);letter-spacing:-0.02em;">Sign in to LMS</h1>
+
+    <sc-if value="{{ authError }}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="background:var(--error-fill);color:var(--error-text);border-radius:var(--radius);padding:12px 14px;font-size:14px;margin-bottom:16px;">Incorrect email or password.</div>
+    </sc-if>
+
+    <form onSubmit="{{ onSignIn }}" style="display:flex;flex-direction:column;gap:16px;">
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <label for="lms-email" style="font-size:14px;font-weight:500;color:var(--body);">Email</label>
+        <input id="lms-email" type="email" autocomplete="username" value="{{ email }}" onChange="{{ onEmail }}" style="height:40px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:0 12px;font-size:14px;color:var(--ink);outline:none;" style-focus="border-color:var(--accent-fill);outline:2px solid var(--accent-fill);outline-offset:2px;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <label for="lms-pw" style="font-size:14px;font-weight:500;color:var(--body);">Password</label>
+        <input id="lms-pw" type="password" autocomplete="current-password" value="{{ password }}" onChange="{{ onPassword }}" style="height:40px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:0 12px;font-size:14px;color:var(--ink);outline:none;" style-focus="border-color:var(--accent-fill);outline:2px solid var(--accent-fill);outline-offset:2px;">
+      </div>
+      <button type="submit" disabled="{{ signInDisabled }}" aria-busy="{{ authLoading }}" style="{{ signInStyle }}" style-active="transform:scale(0.98);">{{ signInLabel }}</button>
+    </form>
+    <p style="margin:24px 0 0;font-size:12px;line-height:16px;color:var(--muted);">Accounts are provisioned by HR. Contact your HR admin for access.</p>
+  </div>
+</div>
+</sc-if>
+
+<!-- APP SHELL -->
+<sc-if value="{{ isApp }}" hint-placeholder-val="{{ true }}">
+<div style="animation:fadeIn 200ms ease-out;">
+
+  <header style="position:sticky;top:0;z-index:100;background:var(--surface);border-bottom:1px solid var(--line);">
+    <div style="max-width:1440px;margin:0 auto;height:64px;padding:0 clamp(16px,5vw,64px);display:flex;align-items:center;justify-content:space-between;gap:24px;">
+      <div style="display:flex;align-items:center;gap:clamp(16px,3vw,32px);min-width:0;">
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--accent-fill);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;flex:none;">LMS</div>
+        <nav aria-label="Main" style="display:flex;align-items:center;gap:4px;">
+          <sc-for list="{{ navLinks }}" as="link" hint-placeholder-count="2">
+            <button onClick="{{ link.onClick }}" aria-current="{{ link.current }}" style="{{ link.style }}" style-hover="background:var(--surface-2);">{{ link.label }}</button>
+          </sc-for>
+        </nav>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;position:relative;">
+        <button onClick="{{ toggleBell }}" aria-label="Notifications" aria-expanded="{{ bellOpen }}" style="position:relative;width:40px;height:40px;border:none;background:transparent;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);" style-hover="background:var(--surface-2);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <sc-if value="{{ hasUnread }}" hint-placeholder-val="{{ true }}">
+            <span style="position:absolute;top:6px;right:6px;min-width:16px;height:16px;padding:0 4px;border-radius:var(--radius-full);background:var(--error-text);color:var(--on-accent);font-size:10px;font-weight:600;line-height:16px;text-align:center;">{{ unreadCount }}</span>
+          </sc-if>
+        </button>
+        <button onClick="{{ toggleAvatar }}" aria-label="Account" aria-expanded="{{ avatarOpen }}" style="width:32px;height:32px;border-radius:var(--radius-full);border:none;background:var(--accent-fill);color:var(--on-accent);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;">{{ initials }}</button>
+
+        <sc-if value="{{ bellOpen }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;top:52px;right:0;z-index:200;width:300px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-overlay);overflow:hidden;">
+            <div style="padding:12px 16px;border-bottom:1px solid var(--line-2);font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;">Notifications</div>
+            <sc-for list="{{ notifications }}" as="n" hint-placeholder-count="2">
+              <div style="padding:12px 16px;border-bottom:1px solid var(--line-2);">
+                <div style="font-size:14px;color:var(--ink);">{{ n.title }}</div>
+                <div style="font-size:12px;line-height:16px;color:var(--muted);margin-top:2px;">{{ n.time }}</div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ avatarOpen }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;top:52px;right:0;z-index:200;width:200px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-overlay);padding:6px;">
+            <div style="padding:8px 10px 10px;border-bottom:1px solid var(--line-2);margin-bottom:6px;">
+              <div style="font-size:14px;font-weight:500;color:var(--ink);">{{ userName }}</div>
+              <div style="font-size:12px;line-height:16px;color:var(--muted);">{{ roleLabel }}</div>
+            </div>
+            <button onClick="{{ goProfile }}" style="width:100%;text-align:left;border:none;background:transparent;padding:8px 10px;border-radius:6px;font-size:14px;color:var(--body);cursor:pointer;" style-hover="background:var(--surface-2);">Profile</button>
+            <button onClick="{{ signOut }}" style="width:100%;text-align:left;border:none;background:transparent;padding:8px 10px;border-radius:6px;font-size:14px;color:var(--body);cursor:pointer;" style-hover="background:var(--surface-2);">Sign out</button>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" style="max-width:1440px;margin:0 auto;padding:clamp(24px,4vw,48px) clamp(16px,5vw,64px) 96px;">
+
+  <!-- DASHBOARD -->
+  <sc-if value="{{ isDashboard }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:32px;">
+      <div style="min-width:0;">
+        <h1 style="margin:0;font-size:32px;line-height:40px;font-weight:600;color:var(--ink);letter-spacing:-0.02em;">Your leave</h1>
+        <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:12px;width:280px;height:16px;border-radius:4px;background:linear-gradient(90deg,var(--surface-2) 25%,var(--line-2) 37%,var(--surface-2) 63%);background-size:200% 100%;animation:shimmer 1.2s linear infinite;"></div>
+        </sc-if>
+        <sc-if value="{{ metricVisible }}" hint-placeholder-val="{{ true }}">
+          <p style="margin:8px 0 0;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;">Casual:<span style="color:var(--ink);font-weight:500;white-space:nowrap;">9/12 remaining</span>·<span style="white-space:nowrap;">Unpaid:</span><span style="color:var(--ink);font-weight:500;white-space:nowrap;">2 days taken</span></p>
+        </sc-if>
+      </div>
+      <button onClick="{{ openApply }}" style="height:48px;padding:0 22px;border:none;border-radius:var(--radius);background:var(--accent-fill);color:var(--on-accent);font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:background var(--duration-press) var(--easing-standard);" style-hover="background:var(--info);" style-active="transform:scale(0.98);" style-focus="outline:2px solid var(--accent-fill);outline-offset:2px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        Apply for Leave
+      </button>
+    </div>
+
+    <h2 style="margin:0 0 12px;font-size:18px;line-height:28px;font-weight:600;color:var(--ink);">Requests</h2>
+
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;">
+      <sc-if value="{{ tableWide }}" hint-placeholder-val="{{ true }}">
+        <div role="table" aria-label="Your leave requests">
+          <div role="row" style="display:grid;grid-template-columns:minmax(160px,2fr) 1fr 1fr 130px 110px;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);font-size:12px;line-height:16px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;">
+            <div role="columnheader">Dates</div><div role="columnheader">Type</div><div role="columnheader">Duration</div><div role="columnheader">Status</div><div role="columnheader" style="text-align:right;">Actions</div>
+          </div>
+          <sc-if value="{{ isPopulated }}" hint-placeholder-val="{{ true }}">
+            <sc-for list="{{ requests }}" as="row" hint-placeholder-count="3">
+              <div role="row" style="display:grid;grid-template-columns:minmax(160px,2fr) 1fr 1fr 130px 110px;gap:16px;padding:16px 20px;border-bottom:1px solid var(--line-2);align-items:center;animation:fadeIn 200ms ease-out;">
+                <div role="cell" style="font-size:14px;color:var(--ink);font-weight:500;">{{ row.dates }}</div>
+                <div role="cell" style="font-size:14px;color:var(--body);">{{ row.type }}</div>
+                <div role="cell" style="font-size:14px;color:var(--body);">{{ row.duration }}</div>
+                <div role="cell"><span style="{{ row.badgeStyle }}"><span style="{{ row.dotStyle }}"></span>{{ row.statusLabel }}</span></div>
+                <div role="cell" style="text-align:right;">
+                  <sc-if value="{{ row.canCancel }}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{ row.onCancel }}" style="height:32px;padding:0 12px;border:none;background:transparent;border-radius:6px;font-size:14px;font-weight:500;color:var(--body);cursor:pointer;" style-hover="background:var(--surface-2);color:var(--ink);">Cancel</button>
+                  </sc-if>
+                </div>
+              </div>
+            </sc-for>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ tableStacked }}" hint-placeholder-val="{{ false }}">
+        <sc-for list="{{ requests }}" as="row" hint-placeholder-count="3">
+          <div style="padding:16px;border-bottom:1px solid var(--line-2);display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <span style="font-size:14px;font-weight:500;color:var(--ink);">{{ row.dates }}</span>
+              <span style="{{ row.badgeStyle }}"><span style="{{ row.dotStyle }}"></span>{{ row.statusLabel }}</span>
+            </div>
+            <div style="font-size:12px;line-height:16px;color:var(--muted);">{{ row.meta }}</div>
+            <sc-if value="{{ row.canCancel }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ row.onCancel }}" style="align-self:flex-start;height:40px;padding:0 14px;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);font-size:14px;font-weight:500;color:var(--body);cursor:pointer;">Cancel</button>
+            </sc-if>
+          </div>
+        </sc-for>
+      </sc-if>
+
+      <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+        <sc-for list="{{ skeletons }}" as="s" hint-placeholder-count="4">
+          <div style="padding:18px 20px;border-bottom:1px solid var(--line-2);">
+            <div style="height:14px;border-radius:4px;width:{{ s.w }};background:linear-gradient(90deg,var(--surface-2) 25%,var(--line-2) 37%,var(--surface-2) 63%);background-size:200% 100%;animation:shimmer 1.2s linear infinite;"></div>
+          </div>
+        </sc-for>
+      </sc-if>
+
+      <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:64px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+          <p style="margin:0;font-size:14px;color:var(--muted);">No leave requests yet.</p>
+          <button onClick="{{ openApply }}" style="margin-top:4px;height:40px;padding:0 18px;border:none;border-radius:var(--radius);background:var(--accent-fill);color:var(--on-accent);font-size:14px;font-weight:500;cursor:pointer;" style-hover="background:var(--info);">Apply for Leave</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:64px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--error-text)" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5v.01"></path></svg>
+          <p style="margin:0;font-size:14px;color:var(--error-text);">Couldn't load your requests.</p>
+          <button onClick="{{ retry }}" style="margin-top:4px;height:40px;padding:0 16px;border:1px solid var(--line);background:transparent;border-radius:var(--radius);font-size:14px;font-weight:500;color:var(--body);cursor:pointer;" style-hover="background:var(--surface-2);">Retry</button>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <!-- HR APPROVALS -->
+  <sc-if value="{{ isApprovals }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:32px;">
+      <div>
+        <h1 style="margin:0;font-size:32px;line-height:40px;font-weight:600;color:var(--ink);letter-spacing:-0.02em;">Approvals</h1>
+        <p style="margin:8px 0 0;font-size:14px;color:var(--muted);">Pending: <span style="color:var(--ink);font-weight:500;">{{ pendingCount }}</span> · Actioned this month: <span style="color:var(--ink);font-weight:500;">14</span></p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <label for="lms-filter" style="font-size:12px;line-height:16px;font-weight:500;color:var(--muted);">Filter by status</label>
+        <select id="lms-filter" value="{{ filter }}" onChange="{{ onFilter }}" style="height:40px;min-width:180px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:0 12px;font-size:14px;color:var(--ink);cursor:pointer;outline:none;" style-focus="border-color:var(--accent-fill);outline:2px solid var(--accent-fill);outline-offset:2px;">
+          <option value="Pending">Pending</option>
+          <option value="Approved">Approved</option>
+          <option value="Rejected">Rejected</option>
+          <option value="Cancelled">Cancelled</option>
+          <option value="All">All requests</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;">
+      <sc-if value="{{ tableWide }}" hint-placeholder-val="{{ true }}">
+        <div role="table" aria-label="Leave requests awaiting review">
+          <div role="row" style="{{ queueHeadStyle }}">
+            <div role="columnheader">Employee</div><div role="columnheader">Dates</div><div role="columnheader">Type</div><div role="columnheader">Duration</div><div role="columnheader">Status</div><div role="columnheader" style="text-align:right;">Actions</div>
+          </div>
+          <sc-if value="{{ isPopulated }}" hint-placeholder-val="{{ true }}">
+            <sc-for list="{{ queue }}" as="row" hint-placeholder-count="2">
+              <div role="row" style="{{ queueRowStyle }}">
+                <div role="cell" style="display:flex;align-items:center;gap:10px;min-width:0;">
+                  <span style="width:32px;height:32px;flex:none;border-radius:var(--radius-full);background:var(--accent-fill);color:var(--on-accent);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;">{{ row.initials }}</span>
+                  <span style="font-size:14px;font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ row.name }}</span>
+                </div>
+                <div role="cell" style="font-size:14px;color:var(--ink);">{{ row.dates }}</div>
+                <div role="cell" style="font-size:14px;color:var(--body);">{{ row.type }}</div>
+                <div role="cell" style="font-size:14px;color:var(--body);">{{ row.duration }}</div>
+                <div role="cell"><span style="{{ row.badgeStyle }}"><span style="{{ row.dotStyle }}"></span>{{ row.statusLabel }}</span></div>
+                <div role="cell" style="display:flex;justify-content:flex-end;gap:8px;position:relative;">
+                  <sc-if value="{{ row.actionsInline }}" hint-placeholder-val="{{ true }}">
+                    <button onClick="{{ row.onApprove }}" style="height:32px;padding:0 14px;border:none;border-radius:6px;background:var(--accent-fill);color:var(--on-accent);font-size:14px;font-weight:500;cursor:pointer;" style-hover="background:var(--info);" style-active="transform:scale(0.98);">Approve</button>
+                    <button onClick="{{ row.onReject }}" style="height:32px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--error-text);font-size:14px;font-weight:500;cursor:pointer;" style-hover="border-color:var(--error-text);background:var(--error-fill);">Reject</button>
+                  </sc-if>
+                  <sc-if value="{{ row.actionsMenu }}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{ row.onMenu }}" aria-label="Row actions" aria-expanded="{{ row.menuOpen }}" style="width:32px;height:32px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer;line-height:1;">···</button>
+                  </sc-if>
+                  <sc-if value="{{ row.menuOpen }}" hint-placeholder-val="{{ false }}">
+                    <div style="position:absolute;top:38px;right:0;z-index:200;width:150px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-overlay);padding:6px;">
+                      <button onClick="{{ row.onApprove }}" style="width:100%;text-align:left;border:none;background:transparent;padding:8px 10px;border-radius:6px;font-size:14px;color:var(--body);cursor:pointer;" style-hover="background:var(--surface-2);">Approve</button>
+                      <button onClick="{{ row.onReject }}" style="width:100%;text-align:left;border:none;background:transparent;padding:8px 10px;border-radius:6px;font-size:14px;color:var(--error-text);cursor:pointer;" style-hover="background:var(--error-fill);">Reject</button>
+                    </div>
+                  </sc-if>
+                </div>
+              </div>
+            </sc-for>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ tableStacked }}" hint-placeholder-val="{{ false }}">
+        <sc-for list="{{ queue }}" as="row" hint-placeholder-count="2">
+          <div style="padding:16px;border-bottom:1px solid var(--line-2);display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <span style="font-size:14px;font-weight:500;color:var(--ink);">{{ row.name }}</span>
+              <span style="{{ row.badgeStyle }}"><span style="{{ row.dotStyle }}"></span>{{ row.statusLabel }}</span>
+            </div>
+            <div style="font-size:12px;line-height:16px;color:var(--muted);">{{ row.meta }}</div>
+            <sc-if value="{{ row.isPending }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;gap:8px;">
+                <button onClick="{{ row.onApprove }}" style="flex:1;height:40px;border:none;border-radius:var(--radius);background:var(--accent-fill);color:var(--on-accent);font-size:14px;font-weight:500;cursor:pointer;">Approve</button>
+                <button onClick="{{ row.onReject }}" style="flex:1;height:40px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--error-text);font-size:14px;font-weight:500;cursor:pointer;">Reject</button>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </sc-if>
+
+      <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+        <sc-for list="{{ skeletons }}" as="s" hint-placeholder-count="4">
+          <div style="padding:18px 20px;border-bottom:1px solid var(--line-2);">
+            <div style="height:14px;border-radius:4px;width:{{ s.w }};background:linear-gradient(90deg,var(--surface-2) 25%,var(--line-2) 37%,var(--surface-2) 63%);background-size:200% 100%;animation:shimmer 1.2s linear infinite;"></div>
+          </div>
+        </sc-for>
+      </sc-if>
+
+      <sc-if value="{{ queueEmpty }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:64px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+          <p style="margin:0;font-size:14px;color:var(--muted);">{{ queueEmptyMessage }}</p>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:64px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--error-text)" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5v.01"></path></svg>
+          <p style="margin:0;font-size:14px;color:var(--error-text);">Couldn't load the approvals queue.</p>
+          <button onClick="{{ retry }}" style="margin-top:4px;height:40px;padding:0 16px;border:1px solid var(--line);background:transparent;border-radius:var(--radius);font-size:14px;font-weight:500;color:var(--body);cursor:pointer;" style-hover="background:var(--surface-2);">Retry</button>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <!-- PROFILE -->
+  <sc-if value="{{ isProfile }}" hint-placeholder-val="{{ false }}">
+    <div style="max-width:720px;margin:0 auto;">
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:40px;">
+        <span style="width:40px;height:40px;border-radius:var(--radius-full);background:var(--accent-fill);color:var(--on-accent);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;">{{ initials }}</span>
+        <div>
+          <h1 style="margin:0;font-size:32px;line-height:40px;font-weight:600;color:var(--ink);letter-spacing:-0.02em;">{{ userName }}</h1>
+          <p style="margin:4px 0 0;font-size:14px;color:var(--muted);">{{ roleLabel }} · 55 Technologies</p>
+        </div>
+      </div>
+
+      <section style="margin-bottom:32px;">
+        <h2 style="margin:0 0 12px;font-size:24px;line-height:32px;font-weight:600;color:var(--ink);letter-spacing:-0.01em;">Your Details</h2>
+        <div style="background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;">
+          <div><div style="font-size:12px;line-height:16px;color:var(--muted);margin-bottom:4px;">Name</div><div style="font-size:14px;font-weight:500;color:var(--ink);">{{ userName }}</div></div>
+          <div><div style="font-size:12px;line-height:16px;color:var(--muted);margin-bottom:4px;">Email</div><div style="font-size:14px;font-weight:500;color:var(--ink);">priya.nair@55technologies.com</div></div>
+          <div><div style="font-size:12px;line-height:16px;color:var(--muted);margin-bottom:4px;">Department</div><div style="font-size:14px;font-weight:500;color:var(--ink);">Engineering</div></div>
+          <div><div style="font-size:12px;line-height:16px;color:var(--muted);margin-bottom:4px;">Leave balance</div><div style="font-size:14px;color:var(--muted);">Casual: <span style="color:var(--ink);font-weight:500;">9/12 remaining</span> · Unpaid: <span style="color:var(--ink);font-weight:500;">2 days taken</span></div></div>
+        </div>
+      </section>
+
+      <section style="margin-bottom:32px;">
+        <h2 style="margin:0 0 12px;font-size:24px;line-height:32px;font-weight:600;color:var(--ink);letter-spacing:-0.01em;">Contact Information</h2>
+        <div style="background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;">
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <label for="lms-phone" style="font-size:14px;font-weight:500;color:var(--body);">Phone</label>
+              <input id="lms-phone" type="tel" autocomplete="tel" value="{{ phone }}" onChange="{{ onPhone }}" style="height:40px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:0 12px;font-size:14px;color:var(--ink);outline:none;" style-focus="border-color:var(--accent-fill);outline:2px solid var(--accent-fill);outline-offset:2px;">
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <label for="lms-emg" style="font-size:14px;font-weight:500;color:var(--body);">Emergency contact</label>
+              <input id="lms-emg" type="text" value="{{ emergency }}" onChange="{{ onEmergency }}" style="height:40px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:0 12px;font-size:14px;color:var(--ink);outline:none;" style-focus="border-color:var(--accent-fill);outline:2px solid var(--accent-fill);outline-offset:2px;">
+            </div>
+          </div>
+          <sc-if value="{{ saveError }}" hint-placeholder-val="{{ false }}">
+            <p role="alert" style="margin:16px 0 0;font-size:14px;color:var(--error-text);">Couldn't save changes. Retry.</p>
+          </sc-if>
+          <div style="margin-top:20px;display:flex;justify-content:flex-end;">
+            <button onClick="{{ onSave }}" style="height:40px;padding:0 18px;border:none;border-radius:var(--radius);background:var(--accent-fill);color:var(--on-accent);font-size:14px;font-weight:500;cursor:pointer;" style-hover="background:var(--info);" style-active="transform:scale(0.98);">Save</button>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2 style="margin:0 0 12px;font-size:24px;line-height:32px;font-weight:600;color:var(--ink);letter-spacing:-0.01em;">Leave History</h2>
+        <div style="background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;">
+          <sc-if value="{{ historyPopulated }}" hint-placeholder-val="{{ true }}">
+            <sc-for list="{{ history }}" as="row" hint-placeholder-count="3">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--line-2);">
+                <div>
+                  <div style="font-size:14px;font-weight:500;color:var(--ink);">{{ row.dates }}</div>
+                  <div style="font-size:12px;line-height:16px;color:var(--muted);margin-top:2px;">{{ row.meta }}</div>
+                </div>
+                <span style="{{ row.badgeStyle }}"><span style="{{ row.dotStyle }}"></span>{{ row.statusLabel }}</span>
+              </div>
+            </sc-for>
+          </sc-if>
+          <sc-if value="{{ historyEmpty }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:56px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+              <p style="margin:0;font-size:14px;color:var(--muted);">No past leave requests.</p>
+            </div>
+          </sc-if>
+        </div>
+      </section>
+    </div>
+  </sc-if>
+
+  </main>
+</div>
+</sc-if>
+
+<!-- APPLY MODAL -->
+<sc-if value="{{ applyOpen }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ closeApply }}" style="position:fixed;inset:0;z-index:400;background:rgba(17,24,39,0.4);display:flex;align-items:center;justify-content:center;padding:16px;animation:overlayIn 150ms ease-out;">
+  <div role="dialog" aria-modal="true" aria-label="Apply for Leave" onClick="{{ stop }}" style="width:100%;max-width:480px;max-height:92vh;overflow:auto;background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow-overlay);animation:modalIn 150ms ease-out;">
+    <div style="padding:24px 24px 0;">
+      <h2 style="margin:0 0 20px;font-size:24px;line-height:32px;font-weight:600;color:var(--ink);letter-spacing:-0.01em;">Apply for Leave</h2>
+    </div>
+    <div style="padding:0 24px;display:flex;flex-direction:column;gap:20px;">
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <label for="a-type" style="font-size:14px;font-weight:500;color:var(--body);">Leave type</label>
+        <select id="a-type" value="{{ aType }}" onChange="{{ onType }}" disabled="{{ aSubmitting }}" style="height:40px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:0 12px;font-size:14px;color:var(--ink);cursor:pointer;outline:none;" style-focus="border-color:var(--accent-fill);outline:2px solid var(--accent-fill);outline-offset:2px;">
+          <option value="">Select a leave type</option>
+          <option value="Casual">Casual</option>
+          <option value="Unpaid">Unpaid</option>
+        </select>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <span id="a-dur-label" style="font-size:14px;font-weight:500;color:var(--body);">Duration</span>
+        <div role="radiogroup" aria-labelledby="a-dur-label" style="display:flex;gap:8px;">
+          <sc-for list="{{ durations }}" as="d" hint-placeholder-count="2">
+            <button role="radio" aria-checked="{{ d.checked }}" onClick="{{ d.onSelect }}" style="{{ d.style }}">
+              <span style="{{ d.dot }}"></span>{{ d.label }}
+            </button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <span style="font-size:14px;font-weight:500;color:var(--body);">Dates</span>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:140px;display:flex;flex-direction:column;gap:6px;">
+            <label for="a-start" style="font-size:12px;line-height:16px;color:var(--muted);">{{ startLabel }}</label>
+            <input id="a-start" type="date" min="2026-08-08" value="{{ aStart }}" onChange="{{ onStart }}" aria-describedby="a-date-err" disabled="{{ aSubmitting }}" style="{{ startInputStyle }}" style-focus="border-color:var(--accent-fill);outline:2px solid var(--accent-fill);outline-offset:2px;">
+          </div>
+          <sc-if value="{{ showEndDate }}" hint-placeholder-val="{{ true }}">
+            <div style="flex:1;min-width:140px;display:flex;flex-direction:column;gap:6px;">
+              <label for="a-end" style="font-size:12px;line-height:16px;color:var(--muted);">End date</label>
+              <input id="a-end" type="date" min="2026-08-08" value="{{ aEnd }}" onChange="{{ onEnd }}" aria-describedby="a-date-err" disabled="{{ aSubmitting }}" style="{{ endInputStyle }}" style-focus="border-color:var(--accent-fill);outline:2px solid var(--accent-fill);outline-offset:2px;">
+            </div>
+          </sc-if>
+        </div>
+        <sc-if value="{{ dateError }}" hint-placeholder-val="{{ false }}">
+          <p id="a-date-err" role="alert" style="margin:2px 0 0;font-size:12px;line-height:16px;color:var(--error-text);">{{ dateError }}</p>
+        </sc-if>
+        <sc-if value="{{ noDateError }}" hint-placeholder-val="{{ true }}">
+          <p id="a-date-err" style="margin:2px 0 0;font-size:12px;line-height:16px;color:var(--muted);">Past dates can't be selected.</p>
+        </sc-if>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <label for="a-reason" style="font-size:14px;font-weight:500;color:var(--body);">Reason (optional)</label>
+        <textarea id="a-reason" rows="3" value="{{ aReason }}" onChange="{{ onReason }}" disabled="{{ aSubmitting }}" style="width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:10px 12px;font-size:14px;line-height:20px;color:var(--ink);resize:vertical;outline:none;" style-focus="border-color:var(--accent-fill);outline:2px solid var(--accent-fill);outline-offset:2px;"></textarea>
+      </div>
+    </div>
+    <div style="padding:24px;display:flex;justify-content:flex-end;gap:8px;">
+      <button onClick="{{ closeApply }}" style="height:40px;padding:0 16px;border:none;background:transparent;border-radius:var(--radius);font-size:14px;font-weight:500;color:var(--body);cursor:pointer;" style-hover="background:var(--surface-2);">Cancel</button>
+      <button onClick="{{ submitApply }}" disabled="{{ submitDisabled }}" aria-busy="{{ aSubmitting }}" style="{{ submitStyle }}" style-active="transform:scale(0.98);">{{ submitLabel }}</button>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- CONFIRM MODAL -->
+<sc-if value="{{ confirmOpen }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ closeConfirm }}" style="position:fixed;inset:0;z-index:400;background:rgba(17,24,39,0.4);display:flex;align-items:center;justify-content:center;padding:16px;animation:overlayIn 150ms ease-out;">
+  <div role="dialog" aria-modal="true" onClick="{{ stop }}" style="width:100%;max-width:440px;background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow-overlay);padding:24px;animation:modalIn 150ms ease-out;">
+    <h2 style="margin:0 0 8px;font-size:18px;line-height:28px;font-weight:600;color:var(--ink);">{{ confirmTitle }}</h2>
+    <p style="margin:0;font-size:14px;color:var(--body);">{{ confirmBody }}</p>
+    <sc-if value="{{ confirmIsReject }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:20px;display:flex;flex-direction:column;gap:8px;">
+        <label for="c-reason" style="font-size:14px;font-weight:500;color:var(--body);">Reason for rejection</label>
+        <textarea id="c-reason" rows="3" value="{{ rejectReason }}" onChange="{{ onRejectReason }}" style="border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:10px 12px;font-size:14px;line-height:20px;color:var(--ink);resize:vertical;outline:none;" style-focus="border-color:var(--accent-fill);outline:2px solid var(--accent-fill);outline-offset:2px;"></textarea>
+        <p style="margin:0;font-size:12px;line-height:16px;color:var(--muted);">The employee sees this reason on their request.</p>
+      </div>
+    </sc-if>
+    <div style="margin-top:24px;display:flex;justify-content:flex-end;gap:8px;">
+      <button onClick="{{ closeConfirm }}" style="height:40px;padding:0 16px;border:none;background:transparent;border-radius:var(--radius);font-size:14px;font-weight:500;color:var(--body);cursor:pointer;" style-hover="background:var(--surface-2);">{{ confirmDismissLabel }}</button>
+      <button onClick="{{ runConfirm }}" disabled="{{ confirmDisabled }}" style="{{ confirmActionStyle }}" style-active="transform:scale(0.98);">{{ confirmActionLabel }}</button>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- TOAST -->
+<sc-if value="{{ toastOpen }}" hint-placeholder-val="{{ false }}">
+<div role="status" aria-live="polite" onMouseEnter="{{ holdToast }}" onMouseLeave="{{ resumeToast }}" style="position:fixed;top:80px;right:24px;z-index:500;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-overlay);padding:12px 14px;display:flex;align-items:center;gap:10px;max-width:340px;animation:toastIn 200ms ease-out;">
+  <span style="{{ toastDot }}"></span>
+  <span style="font-size:14px;color:var(--ink);">{{ toastMessage }}</span>
+  <button onClick="{{ dismissToast }}" aria-label="Dismiss" style="margin-left:6px;border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:14px;line-height:1;padding:4px;">✕</button>
+</div>
+</sc-if>
+
+<!-- STATE PREVIEW PANEL -->
+<sc-if value="{{ showPanel }}" hint-placeholder-val="{{ true }}">
+<div style="position:fixed;left:16px;bottom:16px;z-index:500;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-overlay);padding:12px;display:flex;flex-direction:column;gap:10px;font-size:12px;line-height:16px;">
+  <div style="color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:0.04em;">Preview states</div>
+  <div style="display:flex;gap:6px;align-items:center;">
+    <span style="color:var(--muted);width:44px;">Role</span>
+    <sc-for list="{{ rolePills }}" as="p" hint-placeholder-count="2">
+      <button onClick="{{ p.onClick }}" style="{{ p.style }}">{{ p.label }}</button>
+    </sc-for>
+  </div>
+  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+    <span style="color:var(--muted);width:44px;">Data</span>
+    <sc-for list="{{ statePills }}" as="p" hint-placeholder-count="4">
+      <button onClick="{{ p.onClick }}" style="{{ p.style }}">{{ p.label }}</button>
+    </sc-for>
+  </div>
+  <div style="display:flex;gap:6px;align-items:center;">
+    <span style="color:var(--muted);width:44px;">Screen</span>
+    <button onClick="{{ signOut }}" style="height:26px;padding:0 10px;border:1px solid var(--line);border-radius:var(--radius-full);background:var(--surface);color:var(--body);font-size:12px;cursor:pointer;">Login</button>
+    <button onClick="{{ openApply }}" style="height:26px;padding:0 10px;border:1px solid var(--line);border-radius:var(--radius-full);background:var(--surface);color:var(--body);font-size:12px;cursor:pointer;">Apply modal</button>
+  </div>
+</div>
+</sc-if>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;initialRole&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;employee&quot;,&quot;hr_admin&quot;],&quot;default&quot;:&quot;employee&quot;,&quot;tsType&quot;:&quot;'employee'|'hr_admin'&quot;,&quot;section&quot;:&quot;Prototype&quot;},&quot;initialScreen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;login&quot;,&quot;dashboard&quot;,&quot;approvals&quot;,&quot;profile&quot;],&quot;default&quot;:&quot;login&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Prototype&quot;},&quot;dataState&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;populated&quot;,&quot;loading&quot;,&quot;empty&quot;,&quot;error&quot;],&quot;default&quot;:&quot;populated&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Prototype&quot;},&quot;showStatePanel&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Prototype&quot;}}">
+const STATUS = {
+  pending: { label: 'Pending', color: 'var(--warning)' },
+  approved: { label: 'Approved', color: 'var(--success)' },
+  rejected: { label: 'Rejected', color: 'var(--error-text)' },
+  cancelled: { label: 'Cancelled', color: 'var(--muted)' }
+};
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+class Component extends DCLogic {
+  state = {
+    screen: null, role: null, dataOverride: null,
+    email: '', password: '', authError: false, authLoading: false,
+    applyOpen: false, aType: '', aDur: 'Full day', aStart: '', aEnd: '', aReason: '', aSubmitting: false,
+    confirm: null, rejectReason: '', menuOpen: null, bellOpen: false, avatarOpen: false,
+    toast: null, filter: 'Pending', saveError: false,
+    phone: '+91 98200 41122', emergency: 'Arun Nair · +91 98200 55310',
+    w: typeof window !== 'undefined' ? window.innerWidth : 1440,
+    requests: [
+      { id: 'r1', dates: 'Aug 12–13', type: 'Casual', duration: 'Full day', status: 'pending' },
+      { id: 'r2', dates: 'Jul 04', type: 'Casual', duration: 'Full day', status: 'approved' },
+      { id: 'r3', dates: 'Jun 20–21', type: 'Unpaid', duration: 'Full day', status: 'rejected' }
+    ],
+    queue: [
+      { id: 'q1', name: 'Jane Doe', initials: 'JD', dates: 'Aug 12–13', type: 'Casual', duration: 'Full day', status: 'pending' },
+      { id: 'q2', name: 'Ravi Shah', initials: 'RS', dates: 'Aug 20', type: 'Unpaid', duration: 'Half day', status: 'pending' },
+      { id: 'q3', name: 'Meera Iyer', initials: 'MI', dates: 'Aug 03–07', type: 'Casual', duration: 'Full day', status: 'approved' },
+      { id: 'q4', name: 'Dev Menon', initials: 'DM', dates: 'Jul 28', type: 'Unpaid', duration: 'Full day', status: 'rejected' }
+    ]
+  };
+
+  componentDidMount() {
+    this._resize = () => this.setState({ w: window.innerWidth });
+    window.addEventListener('resize', this._resize);
+    this._key = (e) => {
+      if (e.key === 'Escape') this.setState({ applyOpen: false, confirm: null, bellOpen: false, avatarOpen: false, menuOpen: null });
+    };
+    window.addEventListener('keydown', this._key);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('resize', this._resize);
+    window.removeEventListener('keydown', this._key);
+    clearTimeout(this._toastT);
+  }
+
+  role() { return this.state.role || this.props.initialRole || 'employee'; }
+  screen() { return this.state.screen || this.props.initialScreen || 'login'; }
+  dataState() { return this.state.dataOverride || this.props.dataState || 'populated'; }
+
+  showToast(message, variant) {
+    clearTimeout(this._toastT);
+    this.setState({ toast: { message, variant: variant || 'success' } });
+    this._toastT = setTimeout(() => this.setState({ toast: null }), 5200);
+  }
+
+  badge(status) {
+    const c = STATUS[status].color;
+    return {
+      style: {
+        display: 'inline-flex', alignItems: 'center', gap: '6px', color: c,
+        background: 'color-mix(in srgb, ' + c + ' 10%, var(--surface))',
+        border: '1px solid color-mix(in srgb, ' + c + ' 24%, var(--surface))',
+        borderRadius: 'var(--radius-full)', padding: '3px 10px',
+        fontSize: '12px', lineHeight: '16px', fontWeight: 500, whiteSpace: 'nowrap'
+      },
+      dot: { width: '6px', height: '6px', borderRadius: '999px', background: c, flex: 'none' },
+      label: STATUS[status].label
+    };
+  }
+
+  fmt(start, end) {
+    const p = (s) => { const d = new Date(s + 'T00:00:00'); return { m: MONTHS[d.getMonth()], d: String(d.getDate()).padStart(2, '0') }; };
+    const a = p(start);
+    if (!end || end === start) return a.m + ' ' + a.d;
+    const b = p(end);
+    return a.m === b.m ? a.m + ' ' + a.d + '–' + b.d : a.m + ' ' + a.d + ' – ' + b.m + ' ' + b.d;
+  }
+
+  dateErrorMsg() {
+    const { aDur, aStart, aEnd } = this.state;
+    if (aDur === 'Full day' && aStart && aEnd && aEnd < aStart) return 'End date must be on or after the start date.';
+    return '';
+  }
+
+  renderVals() {
+    const s = this.state, role = this.role(), screen = this.screen(), ds = this.dataState();
+    const wide = s.w >= 768, inlineActions = s.w >= 1024;
+    const isApp = screen !== 'login';
+    const btn = (bg, color, extra) => Object.assign({
+      height: '40px', padding: '0 18px', border: 'none', borderRadius: 'var(--radius)',
+      background: bg, color: color, fontSize: '14px', fontWeight: 500, cursor: 'pointer'
+    }, extra || {});
+
+    const signInDisabled = !(s.email && s.password) || s.authLoading;
+    const inputBase = {
+      height: '40px', border: '1px solid var(--line)', borderRadius: 'var(--radius)',
+      background: 'var(--surface)', padding: '0 12px', fontSize: '14px', color: 'var(--ink)', outline: 'none'
+    };
+    const errInput = Object.assign({}, inputBase, { borderColor: 'var(--error-text)', background: 'var(--error-fill)' });
+    const de = this.dateErrorMsg();
+
+    const mapRow = (r, opts) => {
+      const b = this.badge(r.status);
+      return {
+        id: r.id, dates: r.dates, type: r.type, duration: r.duration, name: r.name, initials: r.initials,
+        statusLabel: b.label, badgeStyle: b.style, dotStyle: b.dot,
+        meta: (r.name ? '' : '') + r.type + ' · ' + r.duration,
+        canCancel: r.status === 'pending',
+        isPending: r.status === 'pending',
+        actionsInline: r.status === 'pending' && inlineActions,
+        actionsMenu: r.status === 'pending' && !inlineActions,
+        menuOpen: s.menuOpen === r.id,
+        onCancel: () => this.setState({ confirm: { kind: 'cancel', id: r.id } }),
+        onApprove: () => this.setState({ menuOpen: null, confirm: { kind: 'approve', id: r.id, name: r.name } }),
+        onReject: () => this.setState({ menuOpen: null, rejectReason: '', confirm: { kind: 'reject', id: r.id, name: r.name } }),
+        onMenu: () => this.setState({ menuOpen: s.menuOpen === r.id ? null : r.id })
+      };
+    };
+
+    const filtered = s.filter === 'All' ? s.queue : s.queue.filter(r => STATUS[r.status].label === s.filter);
+    const history = s.requests.map(r => mapRow(r));
+
+    const navFor = role === 'hr_admin'
+      ? [{ key: 'approvals', label: 'Approvals' }, { key: 'profile', label: 'Profile' }]
+      : [{ key: 'dashboard', label: 'Dashboard' }, { key: 'profile', label: 'Profile' }];
+
+    const pill = (active) => ({
+      height: '26px', padding: '0 10px', borderRadius: 'var(--radius-full)',
+      border: '1px solid ' + (active ? 'var(--accent-fill)' : 'var(--line)'),
+      background: active ? 'var(--accent-fill)' : 'var(--surface)',
+      color: active ? 'var(--on-accent)' : 'var(--body)', fontSize: '12px', cursor: 'pointer'
+    });
+
+    const c = s.confirm;
+    const confirmMeta = c ? ({
+      cancel: { title: 'Cancel this request?', body: 'Your Aug 12–13 casual leave request will be withdrawn. This cannot be undone.', action: 'Cancel request', dismiss: 'Keep request', destructive: true },
+      approve: { title: 'Approve this request?', body: (c.name || '') + '’s request will be approved and they will be notified.', action: 'Approve', dismiss: 'Back', destructive: false },
+      reject: { title: 'Reject this request?', body: (c.name || '') + ' will be notified with the reason you give below.', action: 'Reject', dismiss: 'Back', destructive: true }
+    })[c.kind] : null;
+
+    const submitDisabled = !(s.aType && s.aDur && s.aStart && (s.aDur === 'Half day' || s.aEnd)) || !!de || s.aSubmitting;
+
+    return {
+      isLogin: screen === 'login', isApp,
+      isDashboard: isApp && role === 'employee' && screen === 'dashboard',
+      isApprovals: isApp && role === 'hr_admin' && screen === 'approvals',
+      isProfile: isApp && screen === 'profile',
+
+      email: s.email, password: s.password, authError: s.authError, authLoading: s.authLoading,
+      signInDisabled,
+      signInLabel: s.authLoading ? 'Signing in…' : 'Sign in',
+      signInStyle: btn(signInDisabled ? 'var(--disabled)' : 'var(--accent-fill)', 'var(--on-accent)', {
+        width: '100%', marginTop: '8px', cursor: signInDisabled ? 'not-allowed' : 'pointer'
+      }),
+      onEmail: (e) => this.setState({ email: e.target.value }),
+      onPassword: (e) => this.setState({ password: e.target.value }),
+      onSignIn: (e) => {
+        e.preventDefault();
+        this.setState({ authLoading: true });
+        setTimeout(() => {
+          if (s.password.length < 4) { this.setState({ authLoading: false, authError: true, password: '' }); return; }
+          this.setState({ authLoading: false, authError: false, screen: role === 'hr_admin' ? 'approvals' : 'dashboard' });
+        }, 700);
+      },
+
+      navLinks: navFor.map(l => ({
+        label: l.label, current: screen === l.key ? 'page' : undefined,
+        style: {
+          height: '36px', padding: '0 12px', border: 'none', borderRadius: '6px',
+          background: screen === l.key ? 'var(--surface-2)' : 'transparent',
+          color: screen === l.key ? 'var(--accent-fill)' : 'var(--body)',
+          fontSize: '14px', fontWeight: 500, cursor: 'pointer'
+        },
+        onClick: () => this.setState({ screen: l.key, bellOpen: false, avatarOpen: false })
+      })),
+      initials: role === 'hr_admin' ? 'SK' : 'PN',
+      userName: role === 'hr_admin' ? 'Sonia Kapoor' : 'Priya Nair',
+      roleLabel: role === 'hr_admin' ? 'HR admin' : 'Engineering',
+      hasUnread: true, unreadCount: 2,
+      bellOpen: s.bellOpen, avatarOpen: s.avatarOpen,
+      toggleBell: () => this.setState({ bellOpen: !s.bellOpen, avatarOpen: false }),
+      toggleAvatar: () => this.setState({ avatarOpen: !s.avatarOpen, bellOpen: false }),
+      goProfile: () => this.setState({ screen: 'profile', avatarOpen: false }),
+      signOut: () => this.setState({ screen: 'login', avatarOpen: false, password: '', authError: false }),
+      notifications: role === 'hr_admin'
+        ? [{ title: 'Ravi Shah requested unpaid leave.', time: 'Today, 09:14' }, { title: 'Jane Doe requested casual leave.', time: 'Yesterday, 17:02' }]
+        : [{ title: 'Your Jul 04 request was approved.', time: 'Jul 02, 11:20' }, { title: 'Your Jun 20–21 request was rejected.', time: 'Jun 18, 15:47' }],
+
+      isLoading: ds === 'loading', isEmpty: ds === 'empty', isError: ds === 'error', isPopulated: ds === 'populated',
+      metricVisible: ds !== 'loading',
+      tableWide: ds === 'populated' && wide,
+      tableStacked: ds === 'populated' && !wide,
+      skeletons: [{ w: '62%' }, { w: '48%' }, { w: '70%' }, { w: '40%' }],
+      requests: s.requests.map(r => mapRow(r)),
+      retry: () => this.setState({ dataOverride: 'populated' }),
+
+      queue: filtered.map(r => mapRow(r)),
+      queueHeadStyle: {
+        display: 'grid', gap: '16px',
+        gridTemplateColumns: 'minmax(150px,1.6fr) minmax(120px,1.2fr) 1fr 1fr 130px ' + (inlineActions ? '180px' : '60px'),
+        borderBottom: '1px solid var(--line)', padding: '12px 20px',
+        fontSize: '12px', lineHeight: '16px', fontWeight: 500, color: 'var(--muted)',
+        textTransform: 'uppercase', letterSpacing: '0.04em'
+      },
+      queueRowStyle: {
+        display: 'grid', gap: '16px',
+        gridTemplateColumns: 'minmax(150px,1.6fr) minmax(120px,1.2fr) 1fr 1fr 130px ' + (inlineActions ? '180px' : '60px'),
+        borderBottom: '1px solid var(--line-2)', padding: '14px 20px',
+        alignItems: 'center', animation: 'fadeIn 200ms ease-out'
+      },
+      queueEmpty: ds === 'empty' || (ds === 'populated' && filtered.length === 0),
+      queueEmptyMessage: s.filter === 'Pending' ? 'No pending approvals.' : 'No requests match this filter.',
+      pendingCount: s.queue.filter(r => r.status === 'pending').length,
+      filter: s.filter,
+      onFilter: (e) => this.setState({ filter: e.target.value, menuOpen: null }),
+
+      phone: s.phone, emergency: s.emergency, saveError: s.saveError,
+      onPhone: (e) => this.setState({ phone: e.target.value }),
+      onEmergency: (e) => this.setState({ emergency: e.target.value }),
+      onSave: () => {
+        if (ds === 'error') { this.setState({ saveError: true }); return; }
+        this.setState({ saveError: false });
+        this.showToast('Contact information saved.');
+      },
+      history, historyPopulated: ds !== 'empty' && history.length > 0, historyEmpty: ds === 'empty' || history.length === 0,
+
+      applyOpen: s.applyOpen,
+      openApply: () => this.setState({ applyOpen: true, aType: '', aDur: 'Full day', aStart: '', aEnd: '', aReason: '', aSubmitting: false }),
+      closeApply: () => this.setState({ applyOpen: false }),
+      stop: (e) => e.stopPropagation(),
+      aType: s.aType, aStart: s.aStart, aEnd: s.aEnd, aReason: s.aReason, aSubmitting: s.aSubmitting,
+      onType: (e) => this.setState({ aType: e.target.value }),
+      onStart: (e) => this.setState({ aStart: e.target.value }),
+      onEnd: (e) => this.setState({ aEnd: e.target.value }),
+      onReason: (e) => this.setState({ aReason: e.target.value }),
+      durations: ['Full day', 'Half day'].map(d => ({
+        label: d, checked: s.aDur === d,
+        onSelect: () => this.setState({ aDur: d, aEnd: d === 'Half day' ? '' : s.aEnd }),
+        style: {
+          display: 'inline-flex', alignItems: 'center', gap: '8px', height: '40px', padding: '0 16px',
+          borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: '14px', fontWeight: 500, whiteSpace: 'nowrap',
+          border: '1px solid ' + (s.aDur === d ? 'var(--accent-fill)' : 'var(--line)'),
+          background: s.aDur === d ? 'color-mix(in srgb, var(--accent-fill) 6%, var(--surface))' : 'var(--surface)',
+          color: s.aDur === d ? 'var(--ink)' : 'var(--body)'
+        },
+        dot: {
+          width: '16px', height: '16px', borderRadius: '999px', flex: 'none',
+          border: '1px solid ' + (s.aDur === d ? 'var(--accent-fill)' : 'var(--line)'),
+          background: s.aDur === d ? 'var(--accent-fill)' : 'var(--surface)',
+          boxShadow: s.aDur === d ? 'inset 0 0 0 3px var(--surface)' : 'none'
+        }
+      })),
+      showEndDate: s.aDur === 'Full day',
+      startLabel: s.aDur === 'Half day' ? 'Date' : 'Start date',
+      startInputStyle: inputBase,
+      endInputStyle: de ? errInput : inputBase,
+      dateError: de, noDateError: !de,
+      submitDisabled,
+      submitLabel: s.aSubmitting ? 'Submitting…' : 'Submit Request',
+      submitStyle: btn(submitDisabled ? 'var(--disabled)' : 'var(--accent-fill)', 'var(--on-accent)', { cursor: submitDisabled ? 'not-allowed' : 'pointer' }),
+      submitApply: () => {
+        this.setState({ aSubmitting: true });
+        setTimeout(() => {
+          const row = {
+            id: 'r' + Date.now(), dates: this.fmt(s.aStart, s.aEnd),
+            type: s.aType, duration: s.aDur, status: 'pending'
+          };
+          this.setState({ aSubmitting: false, applyOpen: false, requests: [row].concat(s.requests), dataOverride: 'populated' });
+          this.showToast('Request submitted.');
+        }, 900);
+      },
+
+      confirmOpen: !!c,
+      confirmTitle: confirmMeta ? confirmMeta.title : '',
+      confirmBody: confirmMeta ? confirmMeta.body : '',
+      confirmIsReject: !!c && c.kind === 'reject',
+      confirmDismissLabel: confirmMeta ? confirmMeta.dismiss : 'Back',
+      confirmActionLabel: confirmMeta ? confirmMeta.action : '',
+      confirmDisabled: !!c && c.kind === 'reject' && !s.rejectReason.trim(),
+      confirmActionStyle: (() => {
+        const dis = !!c && c.kind === 'reject' && !s.rejectReason.trim();
+        if (confirmMeta && confirmMeta.destructive) {
+          return {
+            height: '40px', padding: '0 18px', borderRadius: 'var(--radius)',
+            border: '1px solid ' + (dis ? 'var(--line)' : 'var(--error-text)'),
+            background: dis ? 'var(--surface-2)' : 'var(--error-text)',
+            color: dis ? 'var(--muted)' : 'var(--on-accent)',
+            fontSize: '14px', fontWeight: 500, cursor: dis ? 'not-allowed' : 'pointer'
+          };
+        }
+        return btn('var(--accent-fill)', 'var(--on-accent)');
+      })(),
+      rejectReason: s.rejectReason,
+      onRejectReason: (e) => this.setState({ rejectReason: e.target.value }),
+      closeConfirm: () => this.setState({ confirm: null }),
+      runConfirm: () => {
+        if (!c) return;
+        if (ds === 'error') { this.setState({ confirm: null }); this.showToast('Couldn\u2019t update request. Try again.', 'error'); return; }
+        if (c.kind === 'cancel') {
+          this.setState({ confirm: null, requests: s.requests.map(r => r.id === c.id ? Object.assign({}, r, { status: 'cancelled' }) : r) });
+          this.showToast('Request cancelled.');
+        } else {
+          const next = c.kind === 'approve' ? 'approved' : 'rejected';
+          this.setState({ confirm: null, rejectReason: '', queue: s.queue.map(r => r.id === c.id ? Object.assign({}, r, { status: next }) : r) });
+          this.showToast(c.kind === 'approve' ? 'Request approved.' : 'Request rejected.');
+        }
+      },
+
+      toastOpen: !!s.toast,
+      toastMessage: s.toast ? s.toast.message : '',
+      toastDot: {
+        width: '8px', height: '8px', borderRadius: '999px', flex: 'none',
+        background: s.toast && s.toast.variant === 'error' ? 'var(--error-text)' : 'var(--success)'
+      },
+      dismissToast: () => { clearTimeout(this._toastT); this.setState({ toast: null }); },
+      holdToast: () => clearTimeout(this._toastT),
+      resumeToast: () => { this._toastT = setTimeout(() => this.setState({ toast: null }), 5200); },
+
+      showPanel: this.props.showStatePanel !== false,
+      rolePills: [
+        { key: 'employee', label: 'Employee' }, { key: 'hr_admin', label: 'HR admin' }
+      ].map(r => ({
+        label: r.label, style: pill(role === r.key),
+        onClick: () => this.setState({ role: r.key, screen: screen === 'login' ? 'login' : (r.key === 'hr_admin' ? 'approvals' : 'dashboard'), filter: 'Pending' })
+      })),
+      statePills: ['populated', 'loading', 'empty', 'error'].map(k => ({
+        label: k.charAt(0).toUpperCase() + k.slice(1), style: pill(ds === k),
+        onClick: () => this.setState({ dataOverride: k, saveError: false })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

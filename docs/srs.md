@@ -48,9 +48,19 @@ Per employee, per leave type, annually:
 | Casual | 10 |
 | Sick | 6 |
 | Earned | 12 |
+| Unpaid | No quota (unlimited) |
+
+`Unpaid` was added when reconciling the imported design (`docs/design.md`) against this table —
+the design's Apply-for-Leave form only offers Casual/Unpaid, while this section originally fixed
+only Casual/Sick/Earned. Resolved as a superset: Casual/Sick/Earned keep their fixed quotas above,
+and Unpaid is tracked (it appears in balance/history views) but never refused for exceeding a
+balance (AC-4 does not apply to it). See `docs/questions.md` (Database) for how "no quota" is
+represented at the schema level.
 
 - Approving a request decrements the balance for that employee and leave type by the request's
-  day count (AC-6).
+  day count (AC-6). For Unpaid, there is nothing to decrement against a quota, but the request
+  still moves through the same PENDING → APPROVED/REJECTED lifecycle and still counts toward the
+  employee's "days taken" for that type.
 - Rejecting a request leaves the balance unchanged (AC-7).
 - A request is refused if its day count exceeds the acting user's remaining balance for that type,
   and the refusal names the shortfall (AC-4).
