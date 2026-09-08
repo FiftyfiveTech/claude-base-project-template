@@ -1,1 +1,34 @@
 @import "tailwindcss";
+
+/*
+ * Design tokens ported from docs/design/Leave Management System.dc.html's own
+ * :root block (see docs/design.md's token table) — not from the separate,
+ * non-authoritative design-system bundle sitting next to it in docs/design/.
+ */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: #fafafa;
+  --color-surface: #ffffff;
+  --color-surface-2: #f3f4f6;
+  --color-line: #e5e7eb;
+  --color-line-2: #f0f1f3;
+
+  --color-ink: #111827;
+  --color-body: #374151;
+  --color-muted: #6b7280;
+
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-on-accent: #ffffff;
+
+  --color-error-text: #b91c1c;
+  --color-error-fill: #fee2e2;
+  --color-success: #15803d;
+  --color-warning: #b45309;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-body);
+}

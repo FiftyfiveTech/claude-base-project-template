@@ -13,3 +13,8 @@ dist/
 build/
 *.log
 .DS_Store
+
+# Playwright
+test-results/
+playwright-report/
+.playwright-mcp/

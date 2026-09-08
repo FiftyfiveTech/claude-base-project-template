@@ -40,7 +40,10 @@ One-directional: `routes → services → db`.
 - `routes/` — HTTP only: parse the request, call one service function, respond or `next(err)`.
   A route never talks to `pool` directly.
 - `services/` — business logic. No `express` types. Throws `AppError` subclasses on failure.
-- `db/` — `pool.ts` (the shared `pg.Pool`), `migrate.ts`, `rollback.ts`.
+- `middleware/` — `errorHandler.ts`, plus `actingUser.ts` (resolves the cosmetic identity header
+  into `req.actingUser`, see Authentication below) and `requireManager.ts` (role gate).
+- `db/` — `pool.ts` (the shared `pg.Pool`), `migrate.ts` (exports `applyMigrations()`, reused by
+  the test suite's own database setup), `rollback.ts`.
 
 Errors thrown by a service are caught by the single `errorHandler` middleware
 (`apps/api/src/middleware/errorHandler.ts`), which maps `AppError` subclasses to
@@ -56,17 +59,21 @@ imports `config` from there. A missing required variable fails loudly at process
 
 ## Current implementation state
 
-As of this writing, the only functionality that exists is a health check
-(`GET /health` → `services/health.service.ts` → `SELECT 1` against Postgres) and one seeded
-reference table, `leave_types` (see `docs/database-schema.md`). No leave-request domain code —
-no users/employees/manager table, no leave-request table, no balance ledger — has been built yet.
-The frontend's "acting as" switcher (`ActingAsSwitcher.tsx`) is a UI-only stub: it holds local
-state and sends nothing over the network. See `docs/features.md` for status per PRD/SRS feature
-and `docs/questions.md` for what the domain design still needs to decide.
+The full Must slice (`docs/prd.md` §4.1, all 9 acceptance criteria) is built: cosmetic login,
+submit/approve/reject, the derived balance ledger, and history filterable by status — see
+`docs/features.md` for the feature-by-feature status and `docs/api-contracts.md` /
+`docs/database-schema.md` for the contracts. Should-gated items (cancel-pending, half-day,
+overlap detection, an in-app badge) are deliberately not built yet, per `docs/prd.md` §4.2.
 
 ## Authentication
 
-There is no authentication. The "acting as" switcher is a stand-in for a login flow, per
-`docs/prd.md` (Users) and `docs/srs.md` (AC-1). It must not be wired to a real request header
-until real auth is designed — this is an explicit rule in the existing project instructions, not
-an inference.
+There is still no *real* authentication — that remains an explicit PRD Could-cut
+(`docs/prd.md` §4). What now exists is a decided, cosmetic identity mechanism (reconciling the
+imported design against AC-1 — see `docs/design.md`): `POST /auth/login` looks a user up by email
+only (password is accepted but never checked), and the client resends that user's id on every
+later request as an `x-acting-user` header, which `apps/api/src/middleware/actingUser.ts` resolves
+back to a `users` row. This header is trivially forgeable by anything hitting the API directly —
+an accepted risk, since cryptographic auth is out of scope — but it does make the legitimate web
+client's role-gating and per-employee data scoping (AC-5) real, not just a UI convention: manager-
+only routes check `req.actingUser.role` from the database, and `scope=mine` reads always filter by
+the header-resolved id, never a client-supplied one. Full contract: `docs/api-contracts.md`.

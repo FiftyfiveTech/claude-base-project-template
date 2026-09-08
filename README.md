@@ -13,7 +13,11 @@ For local dev without Docker for the apps themselves, and for the full repo layo
 
 ## How to test it
 
-No automated tests exist yet — no test runner is configured.
+```bash
+npm run test        # Vitest, both apps — apps/api's integration test needs a reachable
+                     # TEST_DATABASE_URL (see apps/api/.env.example)
+npm run test:e2e     # the one Playwright golden-path spec, against a running dev server
+```
 
 ---
 

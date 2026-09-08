@@ -8,8 +8,11 @@ import { config } from "../config.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_DIR = path.join(__dirname, "..", "..", "migrations");
 
-async function run() {
-  const client = new Client({ connectionString: config.databaseUrl });
+// Exported so test setup (src/test/testDb.ts) can apply the same migrations
+// against a separate test database without duplicating this logic.
+export async function applyMigrations(connectionString: string, options: { quiet?: boolean } = {}) {
+  const log = options.quiet ? () => {} : console.log;
+  const client = new Client({ connectionString });
   await client.connect();
 
   await client.query(`
@@ -28,7 +31,7 @@ async function run() {
   for (const file of files) {
     if (applied.has(file)) continue;
     const sql = await readFile(path.join(MIGRATIONS_DIR, file), "utf8");
-    console.log(`Applying migration ${file}`);
+    log(`Applying migration ${file}`);
     await client.query("BEGIN");
     try {
       await client.query(sql);
@@ -40,11 +43,17 @@ async function run() {
     }
   }
 
-  console.log("Migrations up to date.");
+  log("Migrations up to date.");
   await client.end();
 }
 
-run().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+async function isMainModule() {
+  return path.resolve(process.argv[1] ?? "") === path.resolve(fileURLToPath(import.meta.url));
+}
+
+if (await isMainModule()) {
+  applyMigrations(config.databaseUrl).catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

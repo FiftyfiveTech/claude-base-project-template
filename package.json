@@ -12,9 +12,12 @@
     "db:up": "docker compose up -d db",
     "db:migrate": "npm run db:migrate -w apps/api",
     "db:rollback": "npm run db:rollback -w apps/api",
-    "db:reset": "docker compose down -v && docker compose up -d"
+    "db:reset": "docker compose down -v && docker compose up -d",
+    "test": "npm run test -w apps/api && npm run test -w apps/web",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "concurrently": "^9.0.1"
   }
 }

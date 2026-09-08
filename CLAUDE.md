@@ -28,16 +28,17 @@ apps/
     src/
       config.ts        # the only place process.env is read; fails loudly on a missing var
       errors.ts         # AppError + subclasses, carry a `code` and HTTP `status`
-      middleware/errorHandler.ts
+      middleware/       # errorHandler.ts, actingUser.ts (cosmetic identity), requireManager.ts
       routes/           # HTTP only — parse, call one service function, respond
       services/         # business logic, no HTTP/Express types
       db/               # pool.ts (pg Pool), migrate.ts, rollback.ts
+      test/             # testDb.ts (test-database setup), integration tests
     migrations/         # NNNN_name.up.sql + NNNN_name.down.sql, applied in filename order
     Dockerfile          # multi-stage: build compiles TS, runtime has no dev deps
   web/
     src/
       api/client.ts     # the only module that calls fetch; always hits a relative /api path
-      components/       # ActingAsSwitcher (auth stub), ApiStatus
+      components/       # LoginPage, AppShell, DashboardPage, ApprovalsPage, ProfilePage, ...
       App.tsx
     vite.config.ts      # dev-server proxy: /api -> API_PROXY_TARGET (see below)
     Dockerfile          # single-stage, dev-mode (runs `vite`, not a production build)
@@ -108,7 +109,10 @@ Other commands:
 - `npm run typecheck` / `npm run build` — both apps.
 - `npm run db:rollback` — reverts the most recently applied migration.
 - `npm run db:reset` — wipes the named Postgres volume and brings the whole stack back up fresh.
-- Tests: **none exist yet** — no test runner is configured (see `docs/questions.md`).
+- `npm run test` — Vitest for both apps (needs `TEST_DATABASE_URL` reachable for `apps/api`'s
+  integration test, see `docs/database-schema.md`). `npm run test:e2e` — the one Playwright spec,
+  against a running dev server (`E2E_BASE_URL`, defaults to `:5173`). See
+  `docs/coding-standards.md`.
 
 For any feature-sized task, follow the "Constraints and workflow" section below in full.
 
@@ -121,10 +125,14 @@ For any feature-sized task, follow the "Constraints and workflow" section below 
   `res.status().json()` an error from inside a route handler.
 - Config only comes from `config.ts`. No other file reads `process.env` in `apps/api`.
 - Migrations are applied in filename order by `apps/api/src/db/migrate.ts`. Add the next one as
-  `0002_*`; never edit a file that's already been applied anywhere.
+  `0005_*`; never edit a file that's already been applied anywhere.
 - The frontend never hardcodes an API host or port — always a relative `/api/...` path.
-- No auth yet. The "acting as" switcher (`ActingAsSwitcher.tsx`) holds UI state and sends nothing
-  over the network. Don't wire it to a header until real auth is designed.
+- No real auth, and none is planned (`docs/prd.md` explicitly cuts it). What exists is a decided,
+  cosmetic identity: `POST /auth/login` matches an email to a seeded user (password unchecked),
+  and the client resends that user's id as the `x-acting-user` header on every later request
+  (`apps/api/src/middleware/actingUser.ts`). This is the mechanism, not a placeholder for a future
+  one — see `docs/architecture.md` (Authentication) and `docs/api-contracts.md` before changing
+  it.
 - Documentation standard: every feature ships with its docs updated in the same commit — never
   "later". Docs live in `/docs` as the fixed set listed above; add a new file only when a subject
   genuinely has no home. ADRs (if any are needed) go in `/docs/decisions`, numbered, one decision

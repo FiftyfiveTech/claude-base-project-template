@@ -1,16 +1,53 @@
-import { ActingAsSwitcher } from "./components/ActingAsSwitcher.js";
-import { ApiStatus } from "./components/ApiStatus.js";
+import { useState } from "react";
+import { api, type ActingUser } from "./api/client.js";
+import { AppShell, type Screen } from "./components/AppShell.js";
+import { ApprovalsPage } from "./components/ApprovalsPage.js";
+import { DashboardPage } from "./components/DashboardPage.js";
+import { LoginPage } from "./components/LoginPage.js";
+import { ProfilePage } from "./components/ProfilePage.js";
+import { Toast, type ToastState } from "./components/Toast.js";
+
+function defaultScreenFor(role: ActingUser["role"]): Screen {
+  return role === "manager" ? "approvals" : "dashboard";
+}
 
 export function App() {
+  const [user, setUser] = useState<ActingUser | null>(() => api.getActingUser());
+  const [screen, setScreen] = useState<Screen>(() => defaultScreenFor(user?.role ?? "employee"));
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  function showToast(message: string, variant: "success" | "error" = "success") {
+    setToast({ message, variant });
+  }
+
+  async function handleLogin(email: string, password: string) {
+    const loggedInUser = await api.login(email, password);
+    setUser(loggedInUser);
+    setScreen(defaultScreenFor(loggedInUser.role));
+  }
+
+  function handleSignOut() {
+    api.logout();
+    setUser(null);
+  }
+
+  if (!user) {
+    return (
+      <>
+        <LoginPage onLogin={handleLogin} />
+        <Toast toast={toast} onDismiss={() => setToast(null)} />
+      </>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <header className="mb-8 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-900">LeaveDesk</h1>
-        <ActingAsSwitcher />
-      </header>
-      <main>
-        <ApiStatus />
-      </main>
-    </div>
+    <>
+      <AppShell user={user} screen={screen} onNavigate={setScreen} onSignOut={handleSignOut}>
+        {screen === "dashboard" && user.role === "employee" && <DashboardPage onToast={showToast} />}
+        {screen === "approvals" && user.role === "manager" && <ApprovalsPage onToast={showToast} />}
+        {screen === "profile" && <ProfilePage user={user} onToast={showToast} />}
+      </AppShell>
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
+    </>
   );
 }

@@ -25,8 +25,8 @@ directly (not guessed at) and resolved as follows:
    Typing a seeded employee's email (any password) signs in as that employee; there is no password
    hash, no session token, no credential check against a store. Functionally this is the "acting
    as" switcher from `docs/prd.md` Must #1, wearing the design's sign-in form. See
-   `docs/api-contracts.md` / `docs/questions.md` for how this gets implemented at the API layer
-   (still open — a Step 2 decision).
+   `docs/api-contracts.md` for the implemented API-layer mechanism (`POST /auth/login` +
+   `x-acting-user` header).
 2. **Leave types: design shows Casual/Unpaid only; SRS fixes Casual(10)/Sick(6)/Earned(12).**
    Resolved as a **superset**: the app implements all four types. Casual, Sick, and Earned keep
    the SRS's fixed quotas; Unpaid is added as a fourth type with no quota (unlimited, tracked but
@@ -68,10 +68,10 @@ Layout: a sticky 64px header (logo mark, nav, bell, avatar menu) + a `max-width:
 | Screen | Role visibility | Notes |
 |---|---|---|
 | **Login** | Everyone, signed out | Email + password form. Cosmetic only — see conflict #1 above. Shows an inline error banner on failure. |
-| **Dashboard** | Employee | Balance summary line ("Casual: 9/12 remaining · Unpaid: 2 days taken"), "Apply for Leave" button, own-requests table/cards with Cancel on pending rows. Loading (skeleton rows), empty, and error states are all designed. |
+| **Dashboard** | Employee | Balance summary line ("Casual: 9/12 remaining · Unpaid: 2 days taken"), "Apply for Leave" button, own-requests list. The raw design's Cancel button on pending rows is **not implemented** — Cancel is a Should item, gated until Must ships (`docs/prd.md` §4.2); rendering it with no working endpoint would be worse than omitting it. |
 | **Approvals** | HR admin (= the PRD's "manager" role — see naming note below) | Pending/actioned counters, a status filter `<select>` (Pending/Approved/Rejected/Cancelled/All), a queue table/cards with per-row Approve/Reject. Loading/empty/error states designed. |
 | **Profile** | Both roles | Read-only details (name, email, department, leave balance), an editable contact-info form (phone, emergency contact) with Save, and a read-only leave history list. |
-| **Apply for Leave** (modal) | Employee | Leave-type select, Full day/Half day duration radio group, start/end date inputs (end date hidden for Half day), inline date-range validation, optional reason textarea. |
+| **Apply for Leave** (modal) | Employee | Leave-type select (4 options — see the leave-types conflict above), start/end date inputs, inline date-range validation, a **required** reason textarea (AC-2; the raw design labels it "(optional)", which loses to AC-2's explicit "type, start date, end date, reason" — the "(optional)" copy is not implemented). The raw design's Full day/Half day radio is **not implemented** — Half day is a Should item; no day-count rule exists for it yet (`docs/questions.md`), so no control is rendered rather than one that would silently do the wrong thing. |
 | **Confirm** (modal) | Both, contextual | Reused for cancel (employee), approve (HR admin), reject (HR admin, requires a reason). Reject's confirm button stays disabled until a reason is typed — matches SRS AC-7 ("shall record the manager's comment when one is given" — the design makes it required for reject specifically, stricter than the SRS wording; not a conflict, just an implementation choice to flag if the grading rubric expects optional). |
 | **Toast** | Both | Auto-dismisses after 5.2s, pauses on hover, one at a time. |
 
@@ -88,18 +88,16 @@ fixed SRS wording) and treat "HR admin" as this screen's display copy only.
 | Approvals queue + Approve/Reject confirm modals | Must #3 — pending queue, approve/reject with comment (AC-5, AC-6, AC-7, AC-8) |
 | Dashboard balance line, Profile "Leave balance" | Must #4 — balance ledger per user per type (AC-6, AC-7) |
 | Dashboard requests table, Profile leave history, Approvals queue + status filter | Must #5 — history list, filterable by status for the approver (AC-9) |
-| Cancel button on pending dashboard rows | Should — cancel a pending request (not started until Must ships) |
-| Apply modal's Half day / Full day radio | Should — half-day requests (UI exists; day-count arithmetic for half days is still an open question, see `docs/questions.md`) |
-| Notification bell + dropdown | Decorative only in this pass — no backend notification feature is planned (PRD Could-cuts "email or push notification"; an in-app-only bell reading from existing request data is not itself out of scope, but nothing wires it up yet) |
+| Cancel button on pending dashboard rows | Should — cancel a pending request. **Not rendered** in this pass (gated until Must ships, `docs/prd.md` §4.2), not merely disabled. |
+| Apply modal's Half day / Full day radio | Should — half-day requests. **Not rendered** — no day-count rule exists for it yet (`docs/questions.md`, Database). |
+| Notification bell + dropdown | Implemented as purely decorative static UI, matching the raw design visually with no unread-count logic invented — no backend notification feature exists or is planned (PRD Could-cuts "email or push notification"). |
 
 ## Not yet designed
 
-- The exact API-layer mechanism for the cosmetic login (what the client sends, what identifies
-  the acting user on subsequent requests) — tracked in `docs/questions.md` (Backend).
-- Day-count arithmetic for Half day requests (SRS Section 4 defines only full calendar days) —
-  tracked in `docs/questions.md` (Product/Database).
-- How "Unpaid" (no quota) is represented at the schema level given `leave_types.default_days_per_year`
-  is `NOT NULL CHECK (>= 0)` — tracked in `docs/questions.md` (Database).
 - Overlap detection UI (Should item) — no design exists for surfacing an overlap refusal.
 - Any second theme (dark mode) — the `.dc.html` is light-only; the broader reference bundle's dark
   palette is not part of the authoritative file.
+
+Everything else this file originally listed here (the cosmetic-login wire mechanism, Half-day
+day-count arithmetic for the Must slice, and Unpaid's schema representation) is resolved — see
+`docs/api-contracts.md`, `docs/database-schema.md`, and `docs/questions.md`.
