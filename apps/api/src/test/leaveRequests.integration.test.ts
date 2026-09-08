@@ -74,6 +74,44 @@ describe("the Must-slice golden path", () => {
     expect(res.status).toBe(201);
   });
 
+  it("rejects a malformed or non-existent date instead of crashing (AC-3)", async () => {
+    const res = await request(app)
+      .post("/leave-requests")
+      .set("x-acting-user", String(employeeId))
+      .send({ leaveTypeId: 1, startDate: "2026-02-30", endDate: "2026-03-01", reason: "Trip" });
+    expect(res.status).toBe(400);
+  });
+
+  it("re-checks the balance at approval, not just at submission (AC-4)", async () => {
+    // Two individually-fine PENDING requests for the same quota'd type
+    // (6 + 6 days against a 10-day Casual quota) must not both be approvable.
+    const first = await request(app)
+      .post("/leave-requests")
+      .set("x-acting-user", String(employeeId))
+      .send({ leaveTypeId: 1, startDate: "2026-08-01", endDate: "2026-08-06", reason: "Trip 1" });
+    const second = await request(app)
+      .post("/leave-requests")
+      .set("x-acting-user", String(employeeId))
+      .send({ leaveTypeId: 1, startDate: "2026-08-10", endDate: "2026-08-15", reason: "Trip 2" });
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+
+    const approveFirst = await request(app)
+      .post(`/leave-requests/${first.body.id}/approve`)
+      .set("x-acting-user", String(managerId));
+    expect(approveFirst.status).toBe(200);
+
+    const approveSecond = await request(app)
+      .post(`/leave-requests/${second.body.id}/approve`)
+      .set("x-acting-user", String(managerId));
+    expect(approveSecond.status).toBe(400);
+    expect(approveSecond.body.error.message).toBe("Requested 6 day(s) of Casual; only 4 remaining.");
+
+    const balances = await request(app).get("/me/balances").set("x-acting-user", String(employeeId));
+    const casual = balances.body.find((b: { leaveTypeName: string }) => b.leaveTypeName === "Casual");
+    expect(casual.used).toBe(6);
+  });
+
   it("runs the full submit -> queue -> approve -> balance path, and blocks re-deciding (AC-2,5,6,8,9)", async () => {
     const submit = await request(app)
       .post("/leave-requests")

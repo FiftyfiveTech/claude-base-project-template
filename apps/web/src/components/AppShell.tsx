@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ActingUser } from "../api/client.js";
 
 export type Screen = "dashboard" | "approvals" | "profile";
@@ -28,10 +28,20 @@ export function AppShell({
   children: ReactNode;
 }) {
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const initials = user.name
     .split(" ")
     .map((n) => n[0])
     .join("");
+
+  useEffect(() => {
+    if (!avatarOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      if (!menuRef.current?.contains(e.target as Node)) setAvatarOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [avatarOpen]);
 
   return (
     <div>
@@ -56,7 +66,7 @@ export function AppShell({
               ))}
             </nav>
           </div>
-          <div className="relative flex items-center gap-2">
+          <div ref={menuRef} className="relative flex items-center gap-2">
             <button
               onClick={() => setAvatarOpen((v) => !v)}
               aria-label="Account"

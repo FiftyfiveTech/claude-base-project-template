@@ -20,12 +20,15 @@ export function ProfilePage({
   const [phone, setPhone] = useState("+91 98200 41122");
   const [emergency, setEmergency] = useState("");
 
-  useEffect(() => {
+  function loadHistory() {
+    setState({ status: "loading" });
     api
       .getMyRequests()
       .then((requests) => setState({ status: "ready", requests }))
       .catch(() => setState({ status: "error" }));
-  }, []);
+  }
+
+  useEffect(loadHistory, []);
 
   const initials = user.name
     .split(" ")
@@ -103,6 +106,18 @@ export function ProfilePage({
       <section>
         <h2 className="mb-3 text-2xl font-semibold text-ink">Leave History</h2>
         <div className="overflow-hidden rounded-lg border border-line bg-surface">
+          {state.status === "loading" && <p className="p-14 text-center text-sm text-muted">Loading…</p>}
+          {state.status === "error" && (
+            <div className="flex flex-col items-center gap-3 p-14 text-center">
+              <p className="text-sm text-error-text">Couldn't load your leave history.</p>
+              <button
+                onClick={loadHistory}
+                className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-medium text-body"
+              >
+                Retry
+              </button>
+            </div>
+          )}
           {state.status === "ready" && state.requests.length === 0 && (
             <p className="p-14 text-center text-sm text-muted">No past leave requests.</p>
           )}

@@ -119,9 +119,15 @@ Requires `x-acting-user` with `role === "manager"` (`403` otherwise).
 
 - `200` — the request, now `APPROVED`, `decidedAt` set.
 - `404 NOT_FOUND` — no request with that id.
-- `409 CONFLICT` — the request isn't `PENDING` (already approved or rejected — AC-8). The
-  transition is a single atomic `UPDATE ... WHERE id = $1 AND status = 'PENDING'`, so two
-  near-simultaneous approve/reject calls on the same row can't both succeed.
+- `409 CONFLICT` — the request isn't `PENDING` (already approved or rejected — AC-8).
+- `400 VALIDATION_ERROR` — approving would exceed the employee's remaining balance for a quota'd
+  type, using the same fixed shortfall message as submission (AC-4). This is a **second** balance
+  check, distinct from the one at submission: two independently-fine PENDING requests for the same
+  type can each pass the submission-time check (which only counts what's already `APPROVED`) and
+  later both be sent for approval — without re-checking here, the second approval would silently
+  push the balance negative. The whole decision (row lock, this check, and the status update) runs
+  in one transaction: `SELECT ... FOR UPDATE` on the target row closes the AC-8 race, and a failed
+  balance check rolls the transaction back, leaving the request `PENDING`.
 
 ### `POST /leave-requests/:id/reject`
 

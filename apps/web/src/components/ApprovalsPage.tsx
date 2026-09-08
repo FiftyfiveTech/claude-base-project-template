@@ -26,9 +26,11 @@ export function ApprovalsPage({ onToast }: { onToast: (message: string, variant?
     }
   }
 
+  // load() intentionally isn't listed as a dependency below — it closes
+  // over `filter`, which is (no eslint config exists in this repo to enforce
+  // exhaustive-deps either way — docs/coding-standards.md).
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 
   async function handleConfirm(comment?: string) {

@@ -12,7 +12,6 @@ import { findUserById, type User } from "../services/users.service.js";
 const ACTING_USER_HEADER = "x-acting-user";
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       actingUser?: User;

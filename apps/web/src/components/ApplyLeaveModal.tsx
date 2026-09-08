@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { LeaveType, SubmitLeaveRequestInput } from "../api/client.js";
 
 // Full-day only: half-day requests are a PRD "Should" item, gated until the
@@ -19,6 +19,14 @@ export function ApplyLeaveModal({
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
   const dateError =
     startDate && endDate && endDate < startDate ? "End date must be on or after the start date." : null;

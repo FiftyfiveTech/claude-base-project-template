@@ -1,6 +1,6 @@
 import { ConflictError, NotFoundError, ValidationError } from "../errors.js";
 import { pool } from "../db/pool.js";
-import { calculateDayCount, formatShortfallMessage } from "./leaveRequests.logic.js";
+import { calculateDayCount, formatShortfallMessage, isValidDateString } from "./leaveRequests.logic.js";
 
 export interface Balance {
   leaveTypeId: number;
@@ -94,6 +94,9 @@ export async function submitLeaveRequest(input: SubmitLeaveRequestInput): Promis
   if (!reason.trim()) {
     throw new ValidationError("A reason is required.");
   }
+  if (!isValidDateString(startDate) || !isValidDateString(endDate)) {
+    throw new ValidationError("Dates must be valid calendar dates in YYYY-MM-DD format.");
+  }
   if (endDate < startDate) {
     // AC-3
     throw new ValidationError("End date must be on or after the start date.");
@@ -173,49 +176,97 @@ export async function listLeaveRequests(input: ListLeaveRequestsInput): Promise<
   return result.rows.map(mapRow);
 }
 
-async function findRequestOrThrow(id: number): Promise<{ status: Status }> {
-  const result = await pool.query<{ status: Status }>(
-    "SELECT status FROM leave_requests WHERE id = $1",
-    [id],
-  );
-  if (!result.rows[0]) {
-    throw new NotFoundError("Leave request not found.");
-  }
-  return result.rows[0];
-}
-
 export async function decideLeaveRequest(
   id: number,
   decision: "APPROVED" | "REJECTED",
   managerId: number,
   comment?: string,
 ): Promise<LeaveRequestRow> {
-  const result = await pool.query(
-    `UPDATE leave_requests
-     SET status = $2, decided_by = $3, decided_at = now(), manager_comment = $4
-     WHERE id = $1 AND status = 'PENDING'
-     RETURNING id, employee_id, leave_type_id, start_date, end_date, day_count, reason,
-               status, manager_comment, created_at, decided_at`,
-    [id, decision, managerId, comment?.trim() || null],
-  );
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
 
-  if (result.rowCount === 0) {
-    // AC-8: either the request doesn't exist, or it's already been decided.
-    const existing = await findRequestOrThrow(id);
-    throw new ConflictError(
-      `This request is already ${existing.status.toLowerCase()} and cannot be changed.`,
+    // Row-level lock: closes the AC-8 race for two decisions on *this*
+    // request. `FOR UPDATE` blocks a concurrent decision on the same row
+    // until this transaction commits or rolls back, rather than racing two
+    // unlocked reads.
+    const current = await client.query<{
+      employee_id: number;
+      leave_type_id: number;
+      day_count: number;
+      status: Status;
+    }>(
+      "SELECT employee_id, leave_type_id, day_count, status FROM leave_requests WHERE id = $1 FOR UPDATE",
+      [id],
     );
+    if (!current.rows[0]) {
+      throw new NotFoundError("Leave request not found.");
+    }
+    const target = current.rows[0];
+    if (target.status !== "PENDING") {
+      // AC-8: already decided.
+      throw new ConflictError(
+        `This request is already ${target.status.toLowerCase()} and cannot be changed.`,
+      );
+    }
+
+    if (decision === "APPROVED") {
+      // Re-check the balance at the moment it's actually consumed, not just
+      // at submission: AC-4's shortfall check on its own only guards a
+      // single submission against balance already APPROVED at that instant.
+      // Two independent PENDING requests for the same type can each pass
+      // that check individually and later both be approved — without this,
+      // the second approval would silently push the balance negative.
+      const type = await client.query<{ name: string; default_days_per_year: number | null }>(
+        "SELECT name, default_days_per_year FROM leave_types WHERE id = $1",
+        [target.leave_type_id],
+      );
+      const used = await client.query<{ used: string }>(
+        `SELECT COALESCE(SUM(day_count), 0) AS used FROM leave_requests
+         WHERE employee_id = $1 AND leave_type_id = $2 AND status = 'APPROVED'`,
+        [target.employee_id, target.leave_type_id],
+      );
+      const quota = type.rows[0].default_days_per_year;
+      if (quota !== null) {
+        const remaining = quota - Number(used.rows[0].used);
+        if (target.day_count > remaining) {
+          throw new ValidationError(
+            formatShortfallMessage({
+              requested: target.day_count,
+              typeName: type.rows[0].name,
+              remaining,
+            }),
+          );
+        }
+      }
+    }
+
+    const result = await client.query(
+      `UPDATE leave_requests
+       SET status = $2, decided_by = $3, decided_at = now(), manager_comment = $4
+       WHERE id = $1
+       RETURNING id, employee_id, leave_type_id, start_date, end_date, day_count, reason,
+                 status, manager_comment, created_at, decided_at`,
+      [id, decision, managerId, comment?.trim() || null],
+    );
+    const row = result.rows[0];
+
+    const [employee, leaveType] = await Promise.all([
+      client.query("SELECT name FROM users WHERE id = $1", [row.employee_id]),
+      client.query("SELECT name FROM leave_types WHERE id = $1", [row.leave_type_id]),
+    ]);
+
+    await client.query("COMMIT");
+
+    return mapRow({
+      ...row,
+      employee_name: employee.rows[0].name,
+      leave_type_name: leaveType.rows[0].name,
+    });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
   }
-
-  const row = result.rows[0];
-  const [employee, leaveType] = await Promise.all([
-    pool.query("SELECT name FROM users WHERE id = $1", [row.employee_id]),
-    pool.query("SELECT name FROM leave_types WHERE id = $1", [row.leave_type_id]),
-  ]);
-
-  return mapRow({
-    ...row,
-    employee_name: employee.rows[0].name,
-    leave_type_name: leaveType.rows[0].name,
-  });
 }

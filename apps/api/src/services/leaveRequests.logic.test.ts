@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { calculateDayCount, formatShortfallMessage } from "./leaveRequests.logic.js";
+import { calculateDayCount, formatShortfallMessage, isValidDateString } from "./leaveRequests.logic.js";
+
+describe("isValidDateString", () => {
+  it("accepts a well-formed calendar date", () => {
+    expect(isValidDateString("2026-08-10")).toBe(true);
+  });
+
+  it("rejects a non-existent calendar date", () => {
+    expect(isValidDateString("2026-02-30")).toBe(false);
+  });
+
+  it("rejects garbage input", () => {
+    expect(isValidDateString("not-a-date")).toBe(false);
+    expect(isValidDateString("")).toBe(false);
+    expect(isValidDateString("2026/08/10")).toBe(false);
+  });
+});
 
 describe("calculateDayCount", () => {
   it("counts a single-day request as 1 day (SRS Section 4)", () => {

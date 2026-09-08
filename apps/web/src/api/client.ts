@@ -75,6 +75,16 @@ function storeActingUser(user: ActingUser | null) {
   }
 }
 
+// App.tsx subscribes so its `user` state clears in step with localStorage —
+// without this, clearing localStorage alone would leave the app still
+// rendering the authenticated shell (and still failing every request) with
+// no way back to the login screen short of a manual refresh.
+let unauthorizedListener: (() => void) | null = null;
+
+function onUnauthorized(listener: () => void) {
+  unauthorizedListener = listener;
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const actingUser = getStoredActingUser();
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -86,6 +96,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     // The stored identity is gone/invalid server-side; drop it so the app
     // falls back to the login screen instead of retrying forever.
     storeActingUser(null);
+    unauthorizedListener?.();
   }
 
   if (!res.ok) {
@@ -122,6 +133,7 @@ export const api = {
   },
   logout: () => storeActingUser(null),
   getActingUser: getStoredActingUser,
+  onUnauthorized,
 
   getLeaveTypes: () => request<LeaveType[]>("/leave-types"),
   getMyBalances: () => request<Balance[]>("/me/balances"),

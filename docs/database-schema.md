@@ -94,11 +94,12 @@ No secondary indexes exist on this table beyond the primary key — at a fixed, 
 a sequential scan is cheaper than maintaining one; adding indexes here would be optimizing for a
 load this app will never see.
 
-**Approve/reject are a single atomic statement**, not a read-then-write:
-`UPDATE leave_requests SET status = ... WHERE id = $1 AND status = 'PENDING' RETURNING *`. This is
-what makes AC-8 ("already decided" cannot be re-decided) hold even under two near-simultaneous
-requests for the same row, rather than relying on an application-level check-then-act that a race
-could slip through.
+**Approve/reject run inside one transaction**, not a bare read-then-write: `SELECT ... FOR UPDATE`
+locks the target row first (this is what makes AC-8 — "already decided" cannot be re-decided —
+hold even under two near-simultaneous requests for the same row, rather than relying on an
+application-level check-then-act that a race could slip through), then an approval re-checks the
+balance (see `docs/api-contracts.md`), then the `UPDATE` runs; any failure rolls the whole
+transaction back, leaving the row untouched.
 
 ## Test database
 
