@@ -62,21 +62,47 @@ export async function getBalancesForEmployee(employeeId: number): Promise<Balanc
   });
 }
 
-function mapRow(row: Record<string, unknown>): LeaveRequestRow {
+/** The snake_case shape every query below selects; `mapRow` is the only reader. */
+interface LeaveRequestDbRow {
+  id: number;
+  employee_id: number;
+  employee_name: string;
+  leave_type_id: number;
+  leave_type_name: string;
+  start_date: string;
+  end_date: string;
+  day_count: number;
+  reason: string;
+  status: Status;
+  manager_comment: string | null;
+  created_at: string;
+  decided_at: string | null;
+}
+
+// Shared by the INSERT and the UPDATE below so a written row comes back in the
+// same shape the list query produces, without a follow-up lookup per name.
+const RETURNING_COLUMNS = `id, employee_id,
+     (SELECT name FROM users WHERE users.id = leave_requests.employee_id) AS employee_name,
+     leave_type_id,
+     (SELECT name FROM leave_types WHERE leave_types.id = leave_requests.leave_type_id)
+       AS leave_type_name,
+     start_date, end_date, day_count, reason, status, manager_comment, created_at, decided_at`;
+
+function mapRow(row: LeaveRequestDbRow): LeaveRequestRow {
   return {
-    id: row.id as number,
-    employeeId: row.employee_id as number,
-    employeeName: row.employee_name as string,
-    leaveTypeId: row.leave_type_id as number,
-    leaveTypeName: row.leave_type_name as string,
-    startDate: row.start_date as string,
-    endDate: row.end_date as string,
-    dayCount: row.day_count as number,
-    reason: row.reason as string,
-    status: row.status as Status,
-    managerComment: (row.manager_comment as string | null) ?? null,
-    createdAt: row.created_at as string,
-    decidedAt: (row.decided_at as string | null) ?? null,
+    id: row.id,
+    employeeId: row.employee_id,
+    employeeName: row.employee_name,
+    leaveTypeId: row.leave_type_id,
+    leaveTypeName: row.leave_type_name,
+    startDate: row.start_date,
+    endDate: row.end_date,
+    dayCount: row.day_count,
+    reason: row.reason,
+    status: row.status,
+    managerComment: row.manager_comment,
+    createdAt: row.created_at,
+    decidedAt: row.decided_at,
   };
 }
 
@@ -121,21 +147,15 @@ export async function submitLeaveRequest(input: SubmitLeaveRequestInput): Promis
     );
   }
 
-  const result = await pool.query(
+  const result = await pool.query<LeaveRequestDbRow>(
     `INSERT INTO leave_requests
        (employee_id, leave_type_id, start_date, end_date, day_count, reason)
      VALUES ($1, $2, $3, $4, $5, $6)
-     RETURNING id, employee_id, leave_type_id, start_date, end_date, day_count, reason,
-               status, manager_comment, created_at, decided_at`,
+     RETURNING ${RETURNING_COLUMNS}`,
     [employeeId, leaveTypeId, startDate, endDate, dayCount, reason.trim()],
   );
 
-  return mapRow({
-    ...result.rows[0],
-    employee_name: (await pool.query("SELECT name FROM users WHERE id = $1", [employeeId])).rows[0]
-      .name,
-    leave_type_name: balance.leaveTypeName,
-  });
+  return mapRow(result.rows[0]);
 }
 
 export interface ListLeaveRequestsInput {
@@ -162,7 +182,7 @@ export async function listLeaveRequests(input: ListLeaveRequestsInput): Promise<
   }
 
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-  const result = await pool.query(
+  const result = await pool.query<LeaveRequestDbRow>(
     `SELECT lr.id, lr.employee_id, u.name AS employee_name, lr.leave_type_id,
             lt.name AS leave_type_name, lr.start_date, lr.end_date, lr.day_count,
             lr.reason, lr.status, lr.manager_comment, lr.created_at, lr.decided_at
@@ -241,28 +261,17 @@ export async function decideLeaveRequest(
       }
     }
 
-    const result = await client.query(
+    const result = await client.query<LeaveRequestDbRow>(
       `UPDATE leave_requests
        SET status = $2, decided_by = $3, decided_at = now(), manager_comment = $4
        WHERE id = $1
-       RETURNING id, employee_id, leave_type_id, start_date, end_date, day_count, reason,
-                 status, manager_comment, created_at, decided_at`,
+       RETURNING ${RETURNING_COLUMNS}`,
       [id, decision, managerId, comment?.trim() || null],
     );
-    const row = result.rows[0];
-
-    const [employee, leaveType] = await Promise.all([
-      client.query("SELECT name FROM users WHERE id = $1", [row.employee_id]),
-      client.query("SELECT name FROM leave_types WHERE id = $1", [row.leave_type_id]),
-    ]);
 
     await client.query("COMMIT");
 
-    return mapRow({
-      ...row,
-      employee_name: employee.rows[0].name,
-      leave_type_name: leaveType.rows[0].name,
-    });
+    return mapRow(result.rows[0]);
   } catch (err) {
     await client.query("ROLLBACK");
     throw err;

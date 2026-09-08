@@ -6,12 +6,24 @@ import { StatusBadge } from "./StatusBadge.js";
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; balances: Balance[]; requests: LeaveRequest[]; leaveTypes: LeaveType[] };
+  | { status: "ready"; balances: Balance[]; requests: LeaveRequest[] };
+
+// getBalancesForEmployee already returns id/name/quota for every leave type
+// (it LEFT JOINs from leave_types) — no need for a separate /leave-types call.
+function leaveTypesFrom(balances: Balance[]): LeaveType[] {
+  return balances.map((b) => ({
+    id: b.leaveTypeId,
+    name: b.leaveTypeName,
+    defaultDaysPerYear: b.defaultDaysPerYear,
+  }));
+}
 
 function balanceLine(balances: Balance[]): string {
   return balances
     .map((b) =>
-      b.remaining !== null ? `${b.leaveTypeName}: ${b.remaining}/${b.defaultDaysPerYear} remaining` : `${b.leaveTypeName}: ${b.used} days taken`,
+      b.remaining !== null
+        ? `${b.leaveTypeName}: ${b.remaining}/${b.defaultDaysPerYear} remaining`
+        : `${b.leaveTypeName}: ${b.used} days taken`,
     )
     .join(" · ");
 }
@@ -23,12 +35,8 @@ export function DashboardPage({ onToast }: { onToast: (message: string, variant?
   async function load() {
     setState({ status: "loading" });
     try {
-      const [balances, requests, leaveTypes] = await Promise.all([
-        api.getMyBalances(),
-        api.getMyRequests(),
-        api.getLeaveTypes(),
-      ]);
-      setState({ status: "ready", balances, requests, leaveTypes });
+      const [balances, requests] = await Promise.all([api.getMyBalances(), api.getMyRequests()]);
+      setState({ status: "ready", balances, requests });
     } catch (err) {
       setState({ status: "error", message: err instanceof Error ? err.message : "Unknown error" });
     }
@@ -90,7 +98,7 @@ export function DashboardPage({ onToast }: { onToast: (message: string, variant?
 
       {applyOpen && state.status === "ready" && (
         <ApplyLeaveModal
-          leaveTypes={state.leaveTypes}
+          leaveTypes={leaveTypesFrom(state.balances)}
           onClose={() => setApplyOpen(false)}
           onSubmit={async (input) => {
             await api.submitLeaveRequest(input);

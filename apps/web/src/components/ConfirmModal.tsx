@@ -38,6 +38,9 @@ export function ConfirmModal({
 
   const isReject = confirm.kind === "reject";
   const disabled = (isReject && !reason.trim()) || submitting;
+  const confirmLabel = isReject ? "Reject" : "Approve";
+  const enabledStyle = isReject ? "cursor-pointer bg-error-text" : "cursor-pointer bg-accent";
+  const confirmStyle = disabled ? "cursor-not-allowed bg-gray-300" : enabledStyle;
 
   async function handleConfirm() {
     setSubmitting(true);
@@ -99,11 +102,9 @@ export function ConfirmModal({
           <button
             onClick={handleConfirm}
             disabled={disabled}
-            className={`rounded-lg border-none px-4.5 py-2.5 text-sm font-medium text-on-accent ${
-              disabled ? "cursor-not-allowed bg-gray-300" : isReject ? "cursor-pointer bg-error-text" : "cursor-pointer bg-accent"
-            }`}
+            className={`rounded-lg border-none px-4.5 py-2.5 text-sm font-medium text-on-accent ${confirmStyle}`}
           >
-            {submitting ? "Working…" : isReject ? "Reject" : "Approve"}
+            {submitting ? "Working…" : confirmLabel}
           </button>
         </div>
       </div>

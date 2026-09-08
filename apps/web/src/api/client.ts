@@ -4,10 +4,6 @@
 const BASE_URL = "/api";
 const STORAGE_KEY = "leavedesk.actingUser";
 
-export interface HealthStatus {
-  status: string;
-}
-
 export interface ActingUser {
   id: number;
   name: string;
@@ -121,8 +117,6 @@ export interface SubmitLeaveRequestInput {
 }
 
 export const api = {
-  getHealth: () => request<HealthStatus>("/health"),
-
   login: async (email: string, password: string) => {
     const user = await request<ActingUser>("/auth/login", {
       method: "POST",
@@ -135,7 +129,6 @@ export const api = {
   getActingUser: getStoredActingUser,
   onUnauthorized,
 
-  getLeaveTypes: () => request<LeaveType[]>("/leave-types"),
   getMyBalances: () => request<Balance[]>("/me/balances"),
 
   getMyRequests: (status?: string) =>

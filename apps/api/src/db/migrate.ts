@@ -47,11 +47,10 @@ export async function applyMigrations(connectionString: string, options: { quiet
   await client.end();
 }
 
-async function isMainModule() {
-  return path.resolve(process.argv[1] ?? "") === path.resolve(fileURLToPath(import.meta.url));
-}
+const isMainModule =
+  path.resolve(process.argv[1] ?? "") === path.resolve(fileURLToPath(import.meta.url));
 
-if (await isMainModule()) {
+if (isMainModule) {
   applyMigrations(config.databaseUrl).catch((err) => {
     console.error(err);
     process.exit(1);

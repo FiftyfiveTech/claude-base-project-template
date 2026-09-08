@@ -10,10 +10,11 @@ type State = { status: "loading" } | { status: "error"; message: string } | { st
 // as "list the team's requests, filterable to a single status," which means
 // unfiltered has to be reachable too, not just the three individual statuses.
 const FILTERS = ["PENDING", "APPROVED", "REJECTED", "ALL"] as const;
+type Filter = (typeof FILTERS)[number];
 
 export function ApprovalsPage({ onToast }: { onToast: (message: string, variant?: "success" | "error") => void }) {
   const [state, setState] = useState<State>({ status: "loading" });
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("PENDING");
+  const [filter, setFilter] = useState<Filter>("PENDING");
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
 
   async function load() {
@@ -62,7 +63,7 @@ export function ApprovalsPage({ onToast }: { onToast: (message: string, variant?
           <select
             id="approvals-filter"
             value={filter}
-            onChange={(e) => setFilter(e.target.value as (typeof FILTERS)[number])}
+            onChange={(e) => setFilter(e.target.value as Filter)}
             className="h-10 min-w-[180px] rounded-lg border border-line bg-surface px-3 text-sm text-ink"
           >
             {FILTERS.map((f) => (
