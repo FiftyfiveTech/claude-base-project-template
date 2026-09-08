@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export interface ConfirmRequest {
   kind: "approve" | "reject";
@@ -16,6 +16,13 @@ export function ConfirmModal({
   onConfirm: (comment?: string) => void;
 }) {
   const [reason, setReason] = useState("");
+
+  // Without this, a rejection reason typed for one request would still be
+  // sitting in the textarea (and already past the disabled-until-typed
+  // check) the next time a different request is opened for reject.
+  useEffect(() => {
+    setReason("");
+  }, [confirm?.requestId, confirm?.kind]);
 
   if (!confirm) return null;
 

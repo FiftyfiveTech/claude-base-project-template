@@ -5,7 +5,11 @@ import { StatusBadge } from "./StatusBadge.js";
 
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; requests: LeaveRequest[] };
 
-const FILTERS = ["PENDING", "APPROVED", "REJECTED"] as const;
+// "ALL" is a UI-only sentinel — the API's scope=team already returns every
+// status when no `status` param is sent (docs/api-contracts.md); AC-9 reads
+// as "list the team's requests, filterable to a single status," which means
+// unfiltered has to be reachable too, not just the three individual statuses.
+const FILTERS = ["PENDING", "APPROVED", "REJECTED", "ALL"] as const;
 
 export function ApprovalsPage({ onToast }: { onToast: (message: string, variant?: "success" | "error") => void }) {
   const [state, setState] = useState<State>({ status: "loading" });
@@ -15,7 +19,7 @@ export function ApprovalsPage({ onToast }: { onToast: (message: string, variant?
   async function load() {
     setState({ status: "loading" });
     try {
-      const requests = await api.getTeamQueue(filter);
+      const requests = await api.getTeamQueue(filter === "ALL" ? undefined : filter);
       setState({ status: "ready", requests });
     } catch (err) {
       setState({ status: "error", message: err instanceof Error ? err.message : "Unknown error" });
